@@ -1,7 +1,6 @@
 /**
  * Single source of truth for all editable content and URLs.
- * Replace any value that starts with "YOUR_" — items with a placeholder
- * URL render without a link until you fill them in.
+ * Items with an empty / non-http(s) URL render without a link.
  */
 export const SITE_URL = "https://yoskass.dev"; // canonical URL placeholder
 
@@ -47,7 +46,7 @@ export const portfolio = {
 export const followers = [
   { platform: "Youtube", count: 13, url: portfolio.links.youtube },
   { platform: "Instagram", count: 56, url: portfolio.links.instagram },
-  { platform: "X (Twitter)", count: 52, url: "YOUR_X_URL" },
+  { platform: "X (Twitter)", count: 52, url: "" },
 ];
 
 /** A URL counts as real only if it is an absolute http(s) URL. */

@@ -8,7 +8,7 @@ const description =
   "Personal website of Enes Aksoy — developer focused on low-level programming, security, cryptography and AI.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL.startsWith("http") && !SITE_URL.includes("YOUR_") ? SITE_URL : "https://example.com"),
+  metadataBase: new URL(SITE_URL),
   title,
   description,
   authors: [{ name: portfolio.name }],
