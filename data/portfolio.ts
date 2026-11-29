@@ -39,12 +39,16 @@ export const portfolio = {
 };
 
 /**
- * Follower counts per platform. Instagram and X have no free public API,
- * so update these numbers by hand. The total is computed automatically.
- * Leave url as "" (or a placeholder) to render the platform without a link.
+ * Follower counts per platform.
+ * `live` platforms are fetched in real time from /api/followers (needs
+ * YOUTUBE_API_KEY); `count` is the fallback shown until/unless that works.
+ * Instagram and X have no free public API, so update those by hand.
  */
-export const followers = [
-  { platform: "Youtube", count: 13, url: portfolio.links.youtube },
+export type FollowerSource = "youtube";
+export type Follower = { platform: string; count: number; url: string; live?: FollowerSource };
+
+export const followers: Follower[] = [
+  { platform: "YouTube", count: 13, url: portfolio.links.youtube, live: "youtube" },
   { platform: "Instagram", count: 56, url: portfolio.links.instagram },
   { platform: "X (Twitter)", count: 52, url: "" },
 ];

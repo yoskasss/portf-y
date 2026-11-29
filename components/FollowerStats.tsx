@@ -1,63 +1,96 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { followers, isRealUrl } from "@/data/portfolio";
 
 const nf = new Intl.NumberFormat("tr-TR");
+const POLL_MS = 60_000;
 
 export default function FollowerStats() {
-  const total = followers.reduce((sum, f) => sum + f.count, 0);
+  const [live, setLive] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let stop = false;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/followers", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (stop) return;
+        const next: Record<string, number> = {};
+        for (const [k, v] of Object.entries(data)) {
+          if (typeof v === "number") next[k] = v;
+        }
+        setLive(next);
+      } catch {}
+    };
+    load();
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, POLL_MS);
+    return () => {
+      stop = true;
+      clearInterval(id);
+    };
+  }, []);
+
+  const rows = followers.map((f) => ({
+    ...f,
+    count: f.live && live[f.live] !== undefined ? live[f.live] : f.count,
+  }));
+  const total = rows.reduce((sum, r) => sum + r.count, 0);
 
   return (
-    <div className="group relative w-full max-w-xs">
-      <button
-        type="button"
-        className="block w-full border-2 border-[#8a1ad6] bg-[#1f1f23] px-6 py-5 text-left shadow-[10px_10px_0_#8a1ad6] outline-none transition-transform focus-visible:-translate-x-0.5 focus-visible:-translate-y-0.5"
-        aria-label={`Toplam ${total} takipçi, platform detayı için tıkla`}
-      >
-        <span className="block font-mono text-5xl font-bold tracking-tight text-white">
-          {nf.format(total)}
-        </span>
-        <span className="mt-1 block font-mono text-lg text-neutral-400">
-          takipçi
-        </span>
-      </button>
+    <div className="w-full max-w-sm">
+      <h2 className="text-sm font-semibold"># Followers</h2>
+      <p className="mt-4 text-4xl font-semibold tracking-tight" aria-live="polite">
+        {nf.format(total)}
+        <span className="ml-2 text-sm font-normal text-muted">takipçi</span>
+      </p>
 
-      <div
-        className="invisible absolute left-0 top-[calc(100%+16px)] z-20 w-full min-w-[17rem] border-2 border-[#8a1ad6] bg-[#131316] p-6 opacity-0 shadow-[10px_10px_0_#6d17b8] transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
-        role="group"
-        aria-label="Platform bazında takipçi"
-      >
-        <p className="mb-4 font-mono text-sm text-neutral-400">
-          platform bazında
-        </p>
-
-        <ul>
-          {followers.map((f, i) => (
-            <li
-              key={f.platform}
-              className={`flex items-baseline justify-between py-3 ${
-                i > 0 ? "border-t-2 border-neutral-800" : ""
-              }`}
-            >
-              {isRealUrl(f.url) ? (
+      <ul className="mt-6 divide-y divide-border border-y border-border">
+        {rows.map((r) => {
+          const inner = (
+            <>
+              <span className="text-sm text-fg">{r.platform}</span>
+              <span className="flex items-center gap-2 text-xs text-muted">
+                {nf.format(r.count)}
+                {r.live && live[r.live] !== undefined && (
+                  <span
+                    aria-label="canlı"
+                    title="canlı"
+                    className="h-1.5 w-1.5 rounded-full bg-fg/70"
+                  />
+                )}
+                {isRealUrl(r.url) && (
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    size={14}
+                    className="transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-fg"
+                  />
+                )}
+              </span>
+            </>
+          );
+          return (
+            <li key={r.platform}>
+              {isRealUrl(r.url) ? (
                 <a
-                  href={f.url}
+                  href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-lg text-white hover:underline"
+                  className="group flex items-center justify-between py-3"
                 >
-                  {f.platform}
+                  {inner}
                 </a>
               ) : (
-                <span className="text-lg text-white">{f.platform}</span>
+                <div className="flex items-center justify-between py-3">{inner}</div>
               )}
-              <span className="font-mono text-lg text-neutral-400">
-                {nf.format(f.count)} takipçi
-              </span>
             </li>
-          ))}
-        </ul>
-      </div>
+          );
+        })}
+      </ul>
     </div>
   );
 }
