@@ -48,8 +48,8 @@ export type FollowerSource = "youtube";
 export type Follower = { platform: string; count: number; url: string; live?: FollowerSource };
 
 export const followers: Follower[] = [
-  { platform: "YouTube", count: 13, url: portfolio.links.youtube, live: "youtube" },
-  { platform: "Instagram", count: 56, url: portfolio.links.instagram },
+  { platform: "YouTube", count: 21, url: portfolio.links.youtube, live: "youtube" },
+  { platform: "Instagram", count: 150, url: portfolio.links.instagram },
   { platform: "X (Twitter)", count: 52, url: "" },
 ];
 
