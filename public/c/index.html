@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Management in C — A Hands-on Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1419;--panel:#171d25;--panel2:#1e2631;--line:#2a3441;--text:#d7dee8;--mute:#8b98a9;--acc:#4fc3f7;--ok:#66d9a0;--bad:#ff6b6b;--warn:#ffc857;--code:#0b0f14}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 Inter,system-ui,sans-serif}
+a{color:var(--acc)}
+.layout{display:flex;min-height:100vh}
+nav{position:sticky;top:0;align-self:flex-start;height:100vh;width:260px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;overflow:auto}
+nav h1{font-size:17px;margin:0 8px 4px;line-height:1.3}
+nav small{display:block;margin:0 8px 16px;color:var(--mute)}
+nav a{display:block;padding:7px 10px;border-radius:8px;color:var(--mute);text-decoration:none;font-size:14.5px}
+nav a:hover{background:var(--panel2);color:var(--text)}
+nav a.on{background:var(--panel2);color:var(--acc)}
+.prog{height:4px;background:var(--line);border-radius:4px;margin:0 8px 14px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+main{flex:1;min-width:0;max-width:880px;margin:0 auto;padding:40px 28px 120px}
+section{margin-bottom:72px}
+h2{font-size:28px;margin:0 0 6px;letter-spacing:-.01em}
+h2 .n{color:var(--acc);font-family:'JetBrains Mono',monospace;font-size:15px;display:block;margin-bottom:4px}
+h3{font-size:19px;margin:30px 0 8px}
+p{margin:10px 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--panel2);padding:2px 6px;border-radius:5px}
+.hero{padding:30px 0 10px}
+.hero h1{font-size:42px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+.hero p{font-size:18px;color:var(--mute);max-width:640px}
+.pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin:0 6px 6px 0}
+.box{border-left:4px solid var(--acc);background:var(--panel);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0}
+.box.warn{border-color:var(--warn)}.box.bad{border-color:var(--bad)}.box.ok{border-color:var(--ok)}
+.box b:first-child{display:block;margin-bottom:2px}
+.code{position:relative;margin:14px 0;background:var(--code);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.code .bar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);font:12px 'JetBrains Mono',monospace;color:var(--mute)}
+.code button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer}
+.code button:hover{border-color:var(--acc)}
+pre{margin:0;padding:14px 16px;overflow:auto;font:13.5px/1.6 'JetBrains Mono',monospace;tab-size:4}
+.code.bad{border-color:#5a2b2f}.code.bad .bar{color:var(--bad)}
+.code.good{border-color:#245a41}.code.good .bar{color:var(--ok)}
+.out{border-top:1px dashed var(--line);padding:10px 16px;background:#0a0e12;color:var(--ok);font:13px/1.5 'JetBrains Mono',monospace;white-space:pre-wrap}
+.out.err{color:var(--bad)}
+.k{color:#c792ea}.t{color:#4fc3f7}.s{color:#ecc48d}.c{color:#637777;font-style:italic}.f{color:#82aaff}.m{color:#f78c6c}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:18px 0}
+.card h4{margin:0 0 10px;font-size:15px}
+/* memory map */
+.mem{display:flex;flex-direction:column;gap:3px;max-width:520px}
+.seg{padding:12px 16px;border-radius:8px;cursor:pointer;border:2px solid transparent;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.seg b{font-family:'JetBrains Mono',monospace}
+.seg:hover,.seg.on{border-color:#fff4}
+.seg.stack{background:#1f4e79}.seg.gap{background:transparent;border:2px dashed var(--line);color:var(--mute);cursor:default;padding:6px 16px;font-size:12px}
+.seg.heap{background:#1e6b52}.seg.bss{background:#6b4e1e}.seg.data{background:#7a3d56}.seg.text{background:#4a3f7a}
+.seginfo{margin-top:14px;min-height:80px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.row{grid-template-columns:1fr}nav{display:none}main{padding:24px 16px 100px}.hero h1{font-size:32px}.mobnav{display:flex!important}}
+.mobnav{display:none;gap:6px;overflow:auto;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.mobnav a{white-space:nowrap;font-size:13px;color:var(--mute);text-decoration:none;padding:4px 10px;border:1px solid var(--line);border-radius:99px}
+/* heap sim */
+.heapgrid{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:12px 0}
+.cell{aspect-ratio:1;border-radius:4px;background:var(--panel2);border:1px solid var(--line);font:10px 'JetBrains Mono',monospace;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;transition:background .2s}
+.cell.freed{background:repeating-linear-gradient(45deg,#2a3441,#2a3441 4px,#222b36 4px,#222b36 8px)}
+.cell.leak{outline:2px solid var(--bad);outline-offset:-2px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.ctl button,.btn{background:var(--acc);color:#04202e;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:14px}
+.ctl button.sec,.btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.ctl button:hover,.btn:hover{filter:brightness(1.1)}
+.ctl select,.ctl input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:14px}
+.ptrs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;min-height:34px}
+.ptr{font:12.5px 'JetBrains Mono',monospace;padding:4px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
+.ptr.dangling{border-color:var(--warn);color:var(--warn)}
+.log{font:12.5px/1.6 'JetBrains Mono',monospace;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 14px;height:150px;overflow:auto}
+.log div.e{color:var(--bad)}.log div.o{color:var(--ok)}.log div.w{color:var(--warn)}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--mute)}
+.stats b{color:var(--text)}
+/* stack viz */
+.frames{display:flex;flex-direction:column-reverse;gap:4px;min-height:200px;justify-content:flex-start}
+.frame{background:#1f4e79;border-radius:8px;padding:8px 14px;font:13px 'JetBrains Mono',monospace;animation:pop .25s}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+/* quiz */
+.q{margin:18px 0;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.q p{margin:0 0 10px;font-weight:600}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;cursor:pointer;font:inherit;font-size:14.5px}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt.right{border-color:var(--ok);background:#14352a}.opt.wrong{border-color:var(--bad);background:#3a1a1d}
+.exp{display:none;margin-top:8px;font-size:14px;color:var(--mute)}
+.score{font-size:20px;font-weight:700;margin-top:10px}
+.sizer{display:flex;gap:10px;flex-wrap:wrap}
+.sizer .card{flex:1;min-width:200px;margin:6px 0}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:.85em}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding-top:20px}
+</style><style>
+[data-theme=light]{--bg:#f4f7fb;--panel:#ffffff;--panel2:#eaf0f7;--line:#d5deea;--text:#1b2633;--mute:#59687a;--acc:#0b7bc0}
+[data-theme=light] .opt.right{background:#d8f5e6}[data-theme=light] .opt.wrong{background:#fde1e3}
+pre{color:#d7dee8}.log{color:#d7dee8}.seg,.frame{color:#fff}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center;padding:34px 0 20px;position:relative}
+.hero h1{background:linear-gradient(120deg,var(--text) 30%,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.heroviz{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 40px #0004}
+.heroviz i{aspect-ratio:1;border-radius:4px;background:var(--panel2);transition:background .5s,transform .5s}
+.heroviz i.on{transform:scale(.88)}
+.heroviz small{grid-column:1/-1;font:11px 'JetBrains Mono',monospace;color:var(--mute);margin-top:4px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}.heroviz{display:none}}
+section{padding-top:8px;border-top:1px solid var(--line);margin-top:8px}
+h2 .n{display:block;width:fit-content;background:var(--panel2);border:1px solid var(--line);padding:1px 9px;border-radius:99px;margin-bottom:8px}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}.reveal.in{opacity:1;transform:none}
+.take{background:linear-gradient(135deg,#12384a,#14352a);border:1px solid #2a5a55;color:#e8f4f0;border-radius:12px;padding:12px 18px;margin:20px 0}
+[data-theme=light] .take{background:linear-gradient(135deg,#e1f2fb,#e2f7ec);color:#1b2633;border-color:#bcdde0}
+.take b{display:block;margin-bottom:4px}.take ul{margin:0;padding-left:20px}
+.done{margin-top:18px}.done button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:6px 16px;cursor:pointer;font:inherit;font-size:13.5px}
+.done button.on{border-color:var(--ok);color:var(--ok)}
+nav a.ck::after{content:' ✓';color:var(--ok)}
+#theme{width:calc(100% - 16px);margin:0 8px 12px}
+details.sol{margin:10px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+details.sol summary{cursor:pointer;font-weight:600;color:var(--acc)}
+.ex{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:14px 18px;margin:18px 0}
+.ex h4{margin:0 0 6px}.ex p{margin:6px 0}
+.bytes{display:flex;flex-wrap:wrap;gap:2px;margin:10px 0}
+.byte{width:26px;height:26px;border-radius:4px;font:10px 'JetBrains Mono',monospace;display:flex;align-items:center;justify-content:center;color:#fff}
+.byte.pad{background:repeating-linear-gradient(45deg,#7a2a30,#7a2a30 3px,#5a1e24 3px,#5a1e24 6px);color:#ffb3b8}
+.mlist{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;min-height:30px}
+.mlist span{font:12.5px 'JetBrains Mono',monospace;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel2)}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}
+.cg div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:14.5px}
+.cg b{color:var(--acc);display:block;margin-bottom:2px}
+.chal pre{max-height:none}
+.verdict{margin-top:10px;padding:10px 14px;border-radius:8px;display:none;font-size:14.5px}
+.verdict.ok{display:block;background:#14352a;border:1px solid var(--ok);color:#d4f5e5}
+.verdict.no{display:block;background:#3a1a1d;border:1px solid var(--bad);color:#ffd7da}
+.arenaviz{display:flex;height:42px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);margin:10px 0}
+.arenaviz div{display:flex;align-items:center;justify-content:center;font:11px 'JetBrains Mono',monospace;color:#fff;transition:width .3s;white-space:nowrap;overflow:hidden}
+</style>
+
+</head>
+<body>
+<div class="mobnav" id="mobnav"></div>
+<div class="layout">
+<nav id="nav">
+  <h1>Memory Management in C</h1>
+  <small>A hands-on guide</small>
+  <button class="btn sec" id="theme">Light mode</button>
+  <div class="prog"><i id="prog"></i></div>
+</nav>
+<main>
+
+<div class="hero"><div>
+  <span class="pill">C99/C11</span><span class="pill">Beginner → Intermediate</span><span class="pill">Interactive</span><span class="pill">All code tested</span>
+  <h1>Really understand<br>memory management in C.</h1>
+  <p>Pointers, stack vs heap, <code>malloc</code>/<code>free</code>, memory leaks and the most common mistakes. Every section has tested examples, plus simulations you can play with right in the browser.</p>
+</div><div class="heroviz" id="heroviz"><small>// a live heap, blocks come and go</small></div></div>
+
+<section id="intro">
+  <h2><span class="n">01</span>Why memory management?</h2>
+  <p>Languages like Python, Java or Go have a <i>garbage collector</i> that cleans up memory behind the scenes. C has nothing like that: <b>you allocate memory, and you give it back.</b> That is both C's greatest strength (full control, zero overhead) and the main source of its bugs.</p>
+  <div class="box"><b>The golden rule</b>Every <code>malloc</code> gets exactly one <code>free</code>. Not fewer, not more.</div>
+  <p>By the end of this guide you will be able to:</p>
+  <ul>
+    <li>Explain how a program's memory is laid out (stack, heap, data, text),</li>
+    <li>Allocate dynamic memory and release it safely,</li>
+    <li>Recognize and fix leaks, dangling pointers, double frees and buffer overflows,</li>
+    <li>Debug memory problems with Valgrind and AddressSanitizer.</li>
+  </ul>
+</section>
+
+<section id="layout">
+  <h2><span class="n">02</span>Memory layout</h2>
+  <p>While a C program runs, its virtual memory is divided into several regions. Click the regions below:</p>
+  <div class="card">
+    <div class="mem" id="mem">
+      <div class="seg stack" data-k="stack"><span>Stack</span><b>↓ grows down</b></div>
+      <div class="seg gap">… free space …</div>
+      <div class="seg heap" data-k="heap"><span>Heap</span><b>↑ grows up</b></div>
+      <div class="seg bss" data-k="bss"><span>BSS</span><b>zero-initialized globals</b></div>
+      <div class="seg data" data-k="data"><span>Data</span><b>initialized globals</b></div>
+      <div class="seg text" data-k="text"><span>Text (code)</span><b>read-only</b></div>
+    </div>
+    <div class="seginfo" id="seginfo"><i style="color:var(--mute)">Click a region.</i></div>
+  </div>
+
+  <h3>All of them in one program</h3>
+  <p>This program prints the address of a variable in three different regions. The addresses are clearly far apart.</p>
+  <div class="code"><div class="bar"><span>stack_heap.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="t">int</span> global_counter = <span class="m">0</span>;        <span class="c">// Data segment</span>
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">int</span> local = <span class="m">42</span>;            <span class="c">// Stack</span>
+    <span class="t">int</span> *dynamic = <span class="f">malloc</span>(<span class="k">sizeof</span>(<span class="t">int</span>));   <span class="c">// Heap</span>
+    <span class="k">if</span> (dynamic == NULL) <span class="k">return</span> <span class="m">1</span>;
+    *dynamic = <span class="m">99</span>;
+
+    <span class="f">printf</span>(<span class="s">&quot;global : %p\n&quot;</span>, (<span class="t">void</span> *)&amp;global_counter);
+    <span class="f">printf</span>(<span class="s">&quot;stack  : %p\n&quot;</span>, (<span class="t">void</span> *)&amp;local);
+    <span class="f">printf</span>(<span class="s">&quot;heap   : %p\n&quot;</span>, (<span class="t">void</span> *)dynamic);
+
+    <span class="f">free</span>(dynamic);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="box warn"><b>Note</b>Addresses change on every run (ASLR). What matters is which region they belong to.</div>
+</section>
+
+<section id="stackheap">
+  <h2><span class="n">03</span>Stack and Heap</h2>
+  <table>
+    <tr><th></th><th>Stack</th><th>Heap</th></tr>
+    <tr><td><b>Who manages it?</b></td><td>The compiler (automatic)</td><td>You (<code>malloc</code>/<code>free</code>)</td></tr>
+    <tr><td><b>Speed</b></td><td>Very fast (just a pointer moves)</td><td>Slower (the allocator searches for a free block)</td></tr>
+    <tr><td><b>Size</b></td><td>Small (typically 1–8 MB)</td><td>Large (up to available RAM)</td></tr>
+    <tr><td><b>Lifetime</b></td><td>Ends when the function returns</td><td>Lives until you <code>free</code> it</td></tr>
+    <tr><td><b>Typical bugs</b></td><td>Stack overflow, returning a local's address</td><td>Leaks, double free, use-after-free</td></tr>
+  </table>
+
+  <h3>Watch the stack live</h3>
+  <p>Each function call pushes a <i>frame</i> onto the stack, and returning pops it. Step through a recursive factorial:</p>
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="code"><div class="bar"><span>factorial.c</span></div><pre><span class="t">int</span> <span class="f">fact</span>(<span class="t">int</span> n) {
+    <span class="k">if</span> (n &lt;= <span class="m">1</span>) <span class="k">return</span> <span class="m">1</span>;
+    <span class="k">return</span> n * <span class="f">fact</span>(n - <span class="m">1</span>);
+}</pre></div>
+        <div class="ctl"><button id="sPush">Call fact(n-1)</button><button class="sec" id="sPop">Return</button><button class="sec" id="sReset">Reset</button></div>
+        <div id="sNote" style="font-size:14px;color:var(--mute)">Start: <code>fact(4)</code></div>
+      </div>
+      <div><div class="frames" id="frames"></div></div>
+    </div>
+  </div>
+  <div class="box bad"><b>Classic bug: returning the address of a local variable</b>
+  When the function returns, its stack frame is gone. The returned pointer now points at garbage.</div>
+  <div class="code bad"><div class="bar"><span>✗ WRONG</span></div><pre><span class="t">int</span> *<span class="f">broken</span>(<span class="t">void</span>) {
+    <span class="t">int</span> x = <span class="m">10</span>;
+    <span class="k">return</span> &amp;x;      <span class="c">// x dies when the function returns!</span>
+}</pre></div>
+  <div class="code good"><div class="bar"><span>✓ RIGHT: use the heap</span></div><pre><span class="t">int</span> *<span class="f">correct</span>(<span class="t">void</span>) {
+    <span class="t">int</span> *p = <span class="f">malloc</span>(<span class="k">sizeof</span> *p);
+    <span class="k">if</span> (p) *p = <span class="m">10</span>;
+    <span class="k">return</span> p;       <span class="c">// the caller must free it</span>
+}</pre></div>
+</section>
+
+<section id="pointer">
+  <h2><span class="n">04</span>Pointer basics</h2>
+  <p>A pointer is a variable that holds another variable's <b>memory address</b>.</p>
+  <table>
+    <tr><th>Expression</th><th>Meaning</th></tr>
+    <tr><td><code>int x = 5;</code></td><td>An <code>int</code> box in memory holding 5</td></tr>
+    <tr><td><code>int *p = &amp;x;</code></td><td><code>p</code> holds the address of <code>x</code></td></tr>
+    <tr><td><code>*p</code></td><td>The value at that address (dereference) → 5</td></tr>
+    <tr><td><code>p + 1</code></td><td>Address of the next <code>int</code> (<code>sizeof(int)</code> bytes ahead)</td></tr>
+    <tr><td><code>p[i]</code></td><td>Same as <code>*(p + i)</code></td></tr>
+  </table>
+  <div class="card">
+    <h4>Pointer arithmetic playground</h4>
+    <p style="margin-top:0;font-size:14px;color:var(--mute)">An array of 6 elements starts at address <code>0x1000</code>. Change the type size and see how many bytes <code>p + i</code> jumps.</p>
+    <div class="ctl">
+      <label>Type: <select id="ptype"><option value="1">char (1 B)</option><option value="2">short (2 B)</option><option value="4" selected>int (4 B)</option><option value="8">double (8 B)</option></select></label>
+      <label>i = <input type="range" id="pi" min="0" max="5" value="2"> <b id="piv">2</b></label>
+    </div>
+    <div id="pviz"></div>
+  </div>
+  <div class="box ok"><b>Important</b><code>sizeof</code> and pointer arithmetic are type-aware. That's why writing <code>malloc(n * sizeof *p)</code> is both safe and portable.</div>
+</section>
+
+<section id="malloc">
+  <h2><span class="n">05</span>malloc, calloc, realloc, free</h2>
+  <p>All of them live in <code>&lt;stdlib.h&gt;</code>.</p>
+  <table>
+    <tr><th>Function</th><th>What it does</th><th>Initial value</th></tr>
+    <tr><td><code>malloc(n)</code></td><td>Allocates <code>n</code> bytes</td><td>Garbage (uninitialized)</td></tr>
+    <tr><td><code>calloc(count, size)</code></td><td>Allocates <code>count*size</code> bytes</td><td>All zeros</td></tr>
+    <tr><td><code>realloc(p, n)</code></td><td>Grows/shrinks the block to <code>n</code> bytes, moving the data if needed</td><td>Old part preserved</td></tr>
+    <tr><td><code>free(p)</code></td><td>Returns the block</td><td>–</td></tr>
+  </table>
+
+  <h3>Your first dynamic array</h3>
+  <div class="code"><div class="bar"><span>malloc_basic.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">int</span> n = <span class="m">5</span>;
+    <span class="t">int</span> *arr = <span class="f">malloc</span>(n * <span class="k">sizeof</span> *arr);
+    <span class="k">if</span> (arr == NULL) {
+        <span class="f">fprintf</span>(stderr, <span class="s">&quot;Allocation failed!\n&quot;</span>);
+        <span class="k">return</span> <span class="m">1</span>;
+    }
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; n; i++)
+        arr[i] = (i + <span class="m">1</span>) * <span class="m">10</span>;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; n; i++)
+        <span class="f">printf</span>(<span class="s">&quot;arr[%d] = %d\n&quot;</span>, i, arr[i]);
+
+    <span class="f">free</span>(arr);
+    arr = NULL;
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="box"><b>Check every time</b><code>malloc</code> returns <code>NULL</code> when memory runs out. Using it unchecked means a <code>NULL</code> dereference, which means a crash. <code>free(NULL)</code>, on the other hand, is safe and does nothing.</div>
+
+  <h3>calloc and realloc</h3>
+  <div class="code"><div class="bar"><span>calloc_realloc.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">int</span> *a = <span class="f">calloc</span>(<span class="m">4</span>, <span class="k">sizeof</span> *a);        <span class="c">// all zeros</span>
+    <span class="k">if</span> (!a) <span class="k">return</span> <span class="m">1</span>;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; <span class="m">4</span>; i++) <span class="f">printf</span>(<span class="s">&quot;%d &quot;</span>, a[i]);
+    <span class="f">printf</span>(<span class="s">&quot;\n&quot;</span>);
+
+    <span class="t">int</span> *tmp = <span class="f">realloc</span>(a, <span class="m">8</span> * <span class="k">sizeof</span> *a); <span class="c">// grow</span>
+    <span class="k">if</span> (!tmp) { <span class="f">free</span>(a); <span class="k">return</span> <span class="m">1</span>; }      <span class="c">// a is still valid, release it</span>
+    a = tmp;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">4</span>; i &lt; <span class="m">8</span>; i++) a[i] = i;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; <span class="m">8</span>; i++) <span class="f">printf</span>(<span class="s">&quot;%d &quot;</span>, a[i]);
+    <span class="f">printf</span>(<span class="s">&quot;\n&quot;</span>);
+
+    <span class="f">free</span>(a);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="box warn"><b>The realloc trap</b>Don't write <code>p = realloc(p, n)</code>. If it fails it returns <code>NULL</code>, you lose the old block's address and leak it. Assign to a temporary, check it, then commit.</div>
+
+  <h3>Heap simulator</h3>
+  <p>Below is a tiny 64-cell heap. Allocate blocks, free them, or even <i>forget</i> a pointer to create a leak. The allocator uses <b>first-fit</b>.</p>
+  <div class="card" id="sim">
+    <div class="ctl">
+      <label>Size: <input type="number" id="msize" min="1" max="32" value="4" style="width:70px"> cells</label>
+      <button id="bMalloc">malloc</button>
+      <select id="psel"></select>
+      <button class="sec" id="bFree">free(p)</button>
+      <button class="sec" id="bUse">use *p</button>
+      <button class="sec" id="bForget">lose p (leak)</button>
+      <button class="sec" id="bReset">Reset</button>
+    </div>
+    <div class="heapgrid" id="hgrid"></div>
+    <div class="ptrs" id="ptrs"></div>
+    <div class="stats" id="hstats"></div>
+    <div class="log" id="hlog"></div>
+  </div>
+  <p style="font-size:14px;color:var(--mute)">Experiments: (1) Allocate three blocks, free the middle one, then ask for a large block. You'll see fragmentation. (2) Free a block, then click <i>use *p</i>. That's a use-after-free. (3) Click <i>lose p</i>: the cells get a red outline. That's a leak.</p>
+</section>
+
+<section id="array">
+  <h2><span class="n">06</span>A growing array (dynamic vector)</h2>
+  <p>In real programs you don't know how many elements will arrive. The fix: when capacity runs out, double it with <code>realloc</code>. This is how a Python list or C++ <code>std::vector</code> works.</p>
+  <div class="code"><div class="bar"><span>dyn_array.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="k">typedef</span> <span class="k">struct</span> {
+    <span class="t">int</span> *data;
+    <span class="t">size_t</span> size;
+    <span class="t">size_t</span> capacity;
+} Vector;
+
+<span class="t">int</span> <span class="f">vector_init</span>(Vector *v) {
+    v-&gt;data = <span class="f">malloc</span>(<span class="m">2</span> * <span class="k">sizeof</span> *v-&gt;data);
+    <span class="k">if</span> (!v-&gt;data) <span class="k">return</span> -<span class="m">1</span>;
+    v-&gt;size = <span class="m">0</span>;
+    v-&gt;capacity = <span class="m">2</span>;
+    <span class="k">return</span> <span class="m">0</span>;
+}
+
+<span class="t">int</span> <span class="f">vector_push</span>(Vector *v, <span class="t">int</span> value) {
+    <span class="k">if</span> (v-&gt;size == v-&gt;capacity) {
+        <span class="t">size_t</span> new_cap = v-&gt;capacity * <span class="m">2</span>;
+        <span class="t">int</span> *tmp = <span class="f">realloc</span>(v-&gt;data, new_cap * <span class="k">sizeof</span> *tmp);
+        <span class="k">if</span> (!tmp) <span class="k">return</span> -<span class="m">1</span>;
+        v-&gt;data = tmp;
+        v-&gt;capacity = new_cap;
+    }
+    v-&gt;data[v-&gt;size++] = value;
+    <span class="k">return</span> <span class="m">0</span>;
+}
+
+<span class="t">void</span> <span class="f">vector_destroy</span>(Vector *v) {
+    <span class="f">free</span>(v-&gt;data);
+    v-&gt;data = NULL;
+    v-&gt;size = v-&gt;capacity = <span class="m">0</span>;
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    Vector v;
+    <span class="k">if</span> (<span class="f">vector_init</span>(&amp;v) != <span class="m">0</span>) <span class="k">return</span> <span class="m">1</span>;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">1</span>; i &lt;= <span class="m">10</span>; i++) <span class="f">vector_push</span>(&amp;v, i * i);
+    <span class="k">for</span> (<span class="t">size_t</span> i = <span class="m">0</span>; i &lt; v.size; i++) <span class="f">printf</span>(<span class="s">&quot;%d &quot;</span>, v.data[i]);
+    <span class="f">printf</span>(<span class="s">&quot;\n(size=%zu, capacity=%zu)\n&quot;</span>, v.size, v.capacity);
+    <span class="f">vector_destroy</span>(&amp;v);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out">1 4 9 16 25 36 49 64 81 100 
+(size=10, capacity=16)</div>
+  <p>Doubling the capacity makes appending <i>amortized O(1)</i>. If we grew by just one slot each time, we would copy everything on every append and pay O(n).</p>
+  <div class="card">
+    <h4>Watch the capacity grow</h4>
+    <div class="ctl"><button id="vAdd">Add element</button><button class="sec" id="vReset">Reset</button></div>
+    <div id="vviz"></div>
+  </div>
+</section>
+
+<section id="array2d">
+  <h2><span class="n">07</span>Dynamic 2D arrays</h2>
+  <p>C has no built-in "dynamic matrix". There are two classic ways to build one on the heap, with different trade-offs:</p>
+  <table>
+    <tr><th></th><th>A) Array of row pointers</th><th>B) One contiguous block</th></tr>
+    <tr><td><b>Access</b></td><td><code>m[r][c]</code></td><td><code>m[r*cols + c]</code></td></tr>
+    <tr><td><b>Allocations</b></td><td><code>rows + 1</code> mallocs</td><td>1 malloc</td></tr>
+    <tr><td><b>Freeing</b></td><td>Loop over rows, then the pointer array</td><td>One <code>free</code></td></tr>
+    <tr><td><b>Cache friendliness</b></td><td>Rows scattered across the heap</td><td>Perfectly sequential</td></tr>
+    <tr><td><b>Ragged rows</b></td><td>Yes (each row any length)</td><td>No</td></tr>
+  </table>
+  <div class="code"><div class="bar"><span>array2d.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+/* Method A: array of row <span class="f">pointers</span> (rows can differ in length) */
+<span class="t">int</span> **<span class="f">make_rows</span>(<span class="t">int</span> rows, <span class="t">int</span> cols) {
+    <span class="t">int</span> **m = <span class="f">malloc</span>(rows * <span class="k">sizeof</span> *m);
+    <span class="k">if</span> (!m) <span class="k">return</span> NULL;
+    <span class="k">for</span> (<span class="t">int</span> r = <span class="m">0</span>; r &lt; rows; r++) {
+        m[r] = <span class="f">calloc</span>(cols, <span class="k">sizeof</span> **m);
+        <span class="k">if</span> (!m[r]) {                       <span class="c">// roll back on failure</span>
+            <span class="k">while</span> (r--) <span class="f">free</span>(m[r]);
+            <span class="f">free</span>(m);
+            <span class="k">return</span> NULL;
+        }
+    }
+    <span class="k">return</span> m;
+}
+
+<span class="t">void</span> <span class="f">free_rows</span>(<span class="t">int</span> **m, <span class="t">int</span> rows) {
+    <span class="k">for</span> (<span class="t">int</span> r = <span class="m">0</span>; r &lt; rows; r++) <span class="f">free</span>(m[r]);
+    <span class="f">free</span>(m);
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">int</span> rows = <span class="m">3</span>, cols = <span class="m">4</span>;
+
+    <span class="t">int</span> **a = <span class="f">make_rows</span>(rows, cols);
+    <span class="k">if</span> (!a) <span class="k">return</span> <span class="m">1</span>;
+    a[<span class="m">1</span>][<span class="m">2</span>] = <span class="m">7</span>;
+    <span class="f">printf</span>(<span class="s">&quot;A: a[1][2] = %d\n&quot;</span>, a[<span class="m">1</span>][<span class="m">2</span>]);
+    <span class="f">free_rows</span>(a, rows);
+
+    /* Method B: ONE contiguous block + index <span class="f">math</span> (faster, one free) */
+    <span class="t">int</span> *b = <span class="f">calloc</span>((<span class="t">size_t</span>)rows * cols, <span class="k">sizeof</span> *b);
+    <span class="k">if</span> (!b) <span class="k">return</span> <span class="m">1</span>;
+    b[<span class="m">1</span> * cols + <span class="m">2</span>] = <span class="m">7</span>;                  <span class="c">// b[row][col] -&gt; b[row*cols + col]</span>
+    <span class="f">printf</span>(<span class="s">&quot;B: b[1][2] = %d\n&quot;</span>, b[<span class="m">1</span> * cols + <span class="m">2</span>]);
+    <span class="f">free</span>(b);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out">A: a[1][2] = 7
+B: b[1][2] = 7</div>
+  <div class="box warn"><b>Notice the rollback</b>If row 3 of 10 fails to allocate, the function frees rows 0–2 and the pointer array before returning <code>NULL</code>. Forgetting this is a classic leak on the error path.</div>
+  <div class="take"><b>Key takeaways</b><ul><li>Prefer one contiguous block when rows are equal length: simpler and faster.</li><li>Free in reverse: inner allocations first, then the container.</li><li>Always roll back partial allocations on failure.</li></ul></div>
+</section>
+
+<section id="strings">
+  <h2><span class="n">08</span>Strings and buffers</h2>
+  <p>A C string is just <code>char</code>s ending in a <code>'\0'</code> byte. That terminator is the source of the most famous allocation bug: forgetting to count it.</p>
+  <div class="row">
+    <div class="card"><h4>"hello" needs 6 bytes</h4>
+      <div class="bytes" id="strbytes"></div>
+      <p style="font-size:14px;margin:0;color:var(--mute)"><code>strlen("hello") = 5</code> but you must allocate <code>strlen + 1</code>.</p></div>
+    <div class="card"><h4>Try it</h4>
+      <div class="ctl"><input id="strin" value="hello" maxlength="14" style="width:100%"></div>
+      <p style="font-size:14px;margin:6px 0 0" id="strinfo"></p></div>
+  </div>
+  <p>This tiny program forgets the <code>+1</code>. It "works" on many machines, but it writes one byte past the block:</p>
+  <div class="code bad"><div class="bar"><span>✗ BUGGY · string_bug.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdlib.h&gt;
+<span class="k">#include</span> &lt;string.h&gt;
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">const</span> <span class="t">char</span> *t = <span class="s">&quot;hello&quot;</span>;
+    <span class="t">char</span> *s = <span class="f">malloc</span>(<span class="f">strlen</span>(t));   <span class="c">// BUG: forgot +1 for &#x27;\0&#x27;</span>
+    <span class="f">strcpy</span>(s, t);
+    <span class="f">free</span>(s);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out err">ERROR: AddressSanitizer: heap-buffer-overflow on address 0x502000000015
+WRITE of size 6 at 0x502000000015 thread T0
+    #0 0x... in strcpy</div>
+  <h3>Measure first, then allocate</h3>
+  <p><code>snprintf(NULL, 0, ...)</code> returns how many characters the result <i>would</i> need, so you can size the buffer exactly and never overflow:</p>
+  <div class="code"><div class="bar"><span>strings_safe.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+<span class="k">#include</span> &lt;string.h&gt;
+
+/* Build <span class="s">&quot;first last&quot;</span> in a buffer that is exactly big enough. */
+<span class="t">char</span> *<span class="f">full_name</span>(<span class="t">const</span> <span class="t">char</span> *first, <span class="t">const</span> <span class="t">char</span> *last) {
+    <span class="t">int</span> len = <span class="f">snprintf</span>(NULL, <span class="m">0</span>, <span class="s">&quot;%s %s&quot;</span>, first, last);  <span class="c">// measure only</span>
+    <span class="k">if</span> (len &lt; <span class="m">0</span>) <span class="k">return</span> NULL;
+    <span class="t">char</span> *out = <span class="f">malloc</span>((<span class="t">size_t</span>)len + <span class="m">1</span>);                <span class="c">// +1 for &#x27;\0&#x27;</span>
+    <span class="k">if</span> (!out) <span class="k">return</span> NULL;
+    <span class="f">snprintf</span>(out, (<span class="t">size_t</span>)len + <span class="m">1</span>, <span class="s">&quot;%s %s&quot;</span>, first, last);
+    <span class="k">return</span> out;
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">char</span> *name = <span class="f">full_name</span>(<span class="s">&quot;Dennis&quot;</span>, <span class="s">&quot;Ritchie&quot;</span>);
+    <span class="k">if</span> (!name) <span class="k">return</span> <span class="m">1</span>;
+    <span class="f">printf</span>(<span class="s">&quot;%s (%zu chars)\n&quot;</span>, name, <span class="f">strlen</span>(name));
+    <span class="f">free</span>(name);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <h3>memcpy vs memmove</h3>
+  <p><code>memcpy</code> requires that source and destination <b>do not overlap</b>. When they might (shifting elements inside one array), use <code>memmove</code>:</p>
+  <div class="code"><div class="bar"><span>memmove_ex.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;string.h&gt;
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">int</span> a[<span class="m">6</span>] = {<span class="m">1</span>, <span class="m">2</span>, <span class="m">3</span>, <span class="m">4</span>, <span class="m">5</span>, <span class="m">6</span>};
+    <span class="c">// shift elements [0..4] one slot to the right: ranges OVERLAP</span>
+    <span class="f">memmove</span>(&amp;a[<span class="m">1</span>], &amp;a[<span class="m">0</span>], <span class="m">5</span> * <span class="k">sizeof</span> a[<span class="m">0</span>]);   <span class="c">// memmove handles overlap; memcpy does not</span>
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; <span class="m">6</span>; i++) <span class="f">printf</span>(<span class="s">&quot;%d &quot;</span>, a[i]);
+    <span class="f">printf</span>(<span class="s">&quot;\n&quot;</span>);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out">1 1 2 3 4 5 </div>
+  <div class="take"><b>Key takeaways</b><ul><li>Always allocate <code>strlen(s) + 1</code>.</li><li>Avoid <code>strcpy</code>/<code>strcat</code>/<code>gets</code> on buffers whose size you haven't proven; prefer <code>snprintf</code> and explicit lengths.</li><li>Overlapping ranges → <code>memmove</code>.</li></ul></div>
+</section>
+
+<section id="structs">
+  <h2><span class="n">09</span>Structs, alignment and padding</h2>
+  <p>CPUs read memory fastest when a value sits at an address that is a multiple of its size (<i>alignment</i>). To guarantee that, the compiler inserts invisible <b>padding</b> bytes inside and after structs. That affects how much memory <code>malloc(sizeof *p)</code> really takes.</p>
+  <div class="code"><div class="bar"><span>padding.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stddef.h&gt;
+
+<span class="k">struct</span> Bad  { <span class="t">char</span> a; <span class="t">int</span> b; <span class="t">char</span> c; };   <span class="c">// padding between and after</span>
+<span class="k">struct</span> Good { <span class="t">int</span> b; <span class="t">char</span> a; <span class="t">char</span> c; };   <span class="c">// same members, better order</span>
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="f">printf</span>(<span class="s">&quot;Bad : size=%zu  a@%zu b@%zu c@%zu\n&quot;</span>, <span class="k">sizeof</span>(<span class="k">struct</span> Bad),
+           <span class="f">offsetof</span>(<span class="k">struct</span> Bad, a), <span class="f">offsetof</span>(<span class="k">struct</span> Bad, b), <span class="f">offsetof</span>(<span class="k">struct</span> Bad, c));
+    <span class="f">printf</span>(<span class="s">&quot;Good: size=%zu  b@%zu a@%zu c@%zu\n&quot;</span>, <span class="k">sizeof</span>(<span class="k">struct</span> Good),
+           <span class="f">offsetof</span>(<span class="k">struct</span> Good, b), <span class="f">offsetof</span>(<span class="k">struct</span> Good, a), <span class="f">offsetof</span>(<span class="k">struct</span> Good, c));
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out">Bad : size=12  a@0 b@4 c@8
+Good: size=8  b@0 a@4 c@5</div>
+  <p>Same three members, 33% less memory, just by ordering them largest-first. Build your own struct below (typical 64-bit layout) and watch the padding appear in red:</p>
+  <div class="card">
+    <div class="ctl" id="padbtns"></div>
+    <div class="mlist" id="padlist"></div>
+    <div class="bytes" id="padbytes"></div>
+    <div class="stats" id="padstats"></div>
+    <pre style="padding:10px 0 0;color:var(--mute)" id="padcode"></pre>
+  </div>
+  <div class="take"><b>Key takeaways</b><ul><li><code>sizeof(struct)</code> can be larger than the sum of its members.</li><li>Order members from largest to smallest alignment to minimise padding.</li><li>Never assume a struct's size: always use <code>sizeof</code>.</li></ul></div>
+</section>
+
+<section id="list">
+  <h2><span class="n">07</span>Linked list: one malloc per node</h2>
+  <p>Every node gets its own <code>malloc</code>, so every node needs its own <code>free</code>. When deleting, <b>save the next pointer first</b>, then free.</p>
+  <div class="code"><div class="bar"><span>linked_list.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="k">typedef</span> <span class="k">struct</span> Node {
+    <span class="t">int</span> value;
+    <span class="k">struct</span> Node *next;
+} Node;
+
+Node *<span class="f">push_front</span>(Node *head, <span class="t">int</span> value) {
+    Node *n = <span class="f">malloc</span>(<span class="k">sizeof</span> *n);
+    <span class="k">if</span> (!n) <span class="k">return</span> head;
+    n-&gt;value = value;
+    n-&gt;next = head;
+    <span class="k">return</span> n;
+}
+
+<span class="t">void</span> <span class="f">list_free</span>(Node *head) {
+    <span class="k">while</span> (head) {
+        Node *next = head-&gt;next;  <span class="c">// save next first</span>
+        <span class="f">free</span>(head);
+        head = next;
+    }
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    Node *list = NULL;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">1</span>; i &lt;= <span class="m">5</span>; i++) list = <span class="f">push_front</span>(list, i);
+    <span class="k">for</span> (Node *p = list; p; p = p-&gt;next) <span class="f">printf</span>(<span class="s">&quot;%d -&gt; &quot;</span>, p-&gt;value);
+    <span class="f">printf</span>(<span class="s">&quot;NULL\n&quot;</span>);
+    <span class="f">list_free</span>(list);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out">5 -&gt; 4 -&gt; 3 -&gt; 2 -&gt; 1 -&gt; NULL</div>
+  <div class="box bad"><b>Common mistake</b>Writing <code>free(head); head = head-&gt;next;</code>. Touching <code>head</code> after freeing it is a use-after-free.</div>
+
+  <h3>Copying strings</h3>
+  <p>To keep a copy of a string on the heap, allocate <code>strlen + 1</code> bytes (don't forget the trailing <code>'\0'</code>).</p>
+  <div class="code"><div class="bar"><span>strdup_ex.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+<span class="k">#include</span> &lt;string.h&gt;
+
+<span class="t">char</span> *<span class="f">copy_string</span>(<span class="t">const</span> <span class="t">char</span> *s) {
+    <span class="t">size_t</span> n = <span class="f">strlen</span>(s) + <span class="m">1</span>;       <span class="c">// +1 for &#x27;\0&#x27;</span>
+    <span class="t">char</span> *c = <span class="f">malloc</span>(n);
+    <span class="k">if</span> (!c) <span class="k">return</span> NULL;
+    <span class="f">memcpy</span>(c, s, n);
+    <span class="k">return</span> c;
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">char</span> *s = <span class="f">copy_string</span>(<span class="s">&quot;Hello Heap!&quot;</span>);
+    <span class="k">if</span> (!s) <span class="k">return</span> <span class="m">1</span>;
+    <span class="f">printf</span>(<span class="s">&quot;%s\n&quot;</span>, s);
+    <span class="f">free</span>(s);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+</section>
+
+<section id="ownership">
+  <h2><span class="n">11</span>Ownership and create/destroy APIs</h2>
+  <p>The #1 habit that separates calm C code from leaky C code: <b>every allocation has exactly one owner</b>, and the API makes it obvious who. A reliable pattern is a matched <code>_create</code> / <code>_destroy</code> pair per type.</p>
+  <div class="code"><div class="bar"><span>ownership.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+<span class="k">#include</span> &lt;string.h&gt;
+
+<span class="k">typedef</span> <span class="k">struct</span> {
+    <span class="t">char</span> *name;      <span class="c">// owned: person_destroy frees it</span>
+    <span class="t">int</span> age;
+} Person;
+
+/* Returns a new Person. The CALLER owns it and must call person_destroy. */
+Person *<span class="f">person_create</span>(<span class="t">const</span> <span class="t">char</span> *name, <span class="t">int</span> age) {
+    Person *p = <span class="f">malloc</span>(<span class="k">sizeof</span> *p);
+    <span class="k">if</span> (!p) <span class="k">return</span> NULL;
+    p-&gt;name = <span class="f">malloc</span>(<span class="f">strlen</span>(name) + <span class="m">1</span>);
+    <span class="k">if</span> (!p-&gt;name) { <span class="f">free</span>(p); <span class="k">return</span> NULL; }   <span class="c">// don&#x27;t leak p</span>
+    <span class="f">strcpy</span>(p-&gt;name, name);
+    p-&gt;age = age;
+    <span class="k">return</span> p;
+}
+
+<span class="t">void</span> <span class="f">person_destroy</span>(Person *p) {
+    <span class="k">if</span> (!p) <span class="k">return</span>;       <span class="c">// accept NULL, like free()</span>
+    <span class="f">free</span>(p-&gt;name);        <span class="c">// inner resource first</span>
+    <span class="f">free</span>(p);              <span class="c">// then the container</span>
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    Person *p = <span class="f">person_create</span>(<span class="s">&quot;Ada&quot;</span>, <span class="m">36</span>);
+    <span class="k">if</span> (!p) <span class="k">return</span> <span class="m">1</span>;
+    <span class="f">printf</span>(<span class="s">&quot;%s is %d\n&quot;</span>, p-&gt;name, p-&gt;age);
+    <span class="f">person_destroy</span>(p);
+    p = NULL;
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out">Ada is 36</div>
+  <div class="row">
+    <div class="card"><h4>Rules this code follows</h4><ul style="margin:0;padding-left:18px;font-size:14.5px">
+      <li><code>create</code> returns ownership to the caller.</li>
+      <li><code>destroy</code> frees inner resources <i>before</i> the container.</li>
+      <li><code>destroy(NULL)</code> is a no-op, like <code>free(NULL)</code>.</li>
+      <li>Partial failure inside <code>create</code> cleans up after itself.</li></ul></div>
+    <div class="card"><h4>Document it in comments</h4><ul style="margin:0;padding-left:18px;font-size:14.5px">
+      <li>"Caller must free" on returned pointers.</li>
+      <li>"Takes ownership" on parameters that get stored.</li>
+      <li>"Borrowed, do not free" on views into someone else's data.</li>
+      <li><code>const</code> signals read-only borrowing.</li></ul></div>
+  </div>
+  <div class="take"><b>Key takeaways</b><ul><li>One owner per block; everyone else just borrows.</li><li>Pair every <code>_create</code> with a <code>_destroy</code>.</li><li>Make cleanup functions NULL-safe.</li></ul></div>
+</section>
+
+<section id="arena">
+  <h2><span class="n">12</span>Arena allocators</h2>
+  <p>Calling <code>malloc</code>/<code>free</code> thousands of times is slow and error-prone. When a group of objects all die together (one request, one frame, one parse), you can use an <b>arena</b>: grab one big block, hand out slices by bumping a pointer, and free everything in one call.</p>
+  <div class="code"><div class="bar"><span>arena.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+<span class="k">#include</span> &lt;string.h&gt;
+<span class="k">#include</span> &lt;stdint.h&gt;
+
+<span class="k">typedef</span> <span class="k">struct</span> {
+    <span class="t">unsigned</span> <span class="t">char</span> *base;
+    <span class="t">size_t</span> used, cap;
+} Arena;
+
+<span class="t">int</span> <span class="f">arena_init</span>(Arena *a, <span class="t">size_t</span> cap) {
+    a-&gt;base = <span class="f">malloc</span>(cap);
+    a-&gt;used = <span class="m">0</span>;
+    a-&gt;cap = a-&gt;base ? cap : <span class="m">0</span>;
+    <span class="k">return</span> a-&gt;base ? <span class="m">0</span> : -<span class="m">1</span>;
+}
+
+<span class="t">void</span> *<span class="f">arena_alloc</span>(Arena *a, <span class="t">size_t</span> n) {
+    <span class="t">size_t</span> aligned = (a-&gt;used + 7u) &amp; ~(<span class="t">size_t</span>)7u;   <span class="c">// round up to multiple of 8</span>
+    <span class="k">if</span> (aligned + n &gt; a-&gt;cap) <span class="k">return</span> NULL;           <span class="c">// out of space</span>
+    <span class="t">void</span> *p = a-&gt;base + aligned;
+    a-&gt;used = aligned + n;
+    <span class="k">return</span> p;
+}
+
+<span class="t">void</span> <span class="f">arena_destroy</span>(Arena *a) {                       <span class="c">// ONE free for everything</span>
+    <span class="f">free</span>(a-&gt;base);
+    a-&gt;base = NULL;
+    a-&gt;used = a-&gt;cap = <span class="m">0</span>;
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    Arena a;
+    <span class="k">if</span> (<span class="f">arena_init</span>(&amp;a, <span class="m">1024</span>) != <span class="m">0</span>) <span class="k">return</span> <span class="m">1</span>;
+
+    <span class="t">int</span> *nums = <span class="f">arena_alloc</span>(&amp;a, <span class="m">10</span> * <span class="k">sizeof</span> *nums);
+    <span class="t">char</span> *msg = <span class="f">arena_alloc</span>(&amp;a, <span class="m">32</span>);
+    <span class="k">if</span> (!nums || !msg) <span class="k">return</span> <span class="m">1</span>;
+
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; <span class="m">10</span>; i++) nums[i] = i * i;
+    <span class="f">strcpy</span>(msg, <span class="s">&quot;no individual free() needed&quot;</span>);
+    <span class="f">printf</span>(<span class="s">&quot;%s, nums[9]=%d, used=%zu/%zu bytes\n&quot;</span>, msg, nums[<span class="m">9</span>], a.used, a.cap);
+
+    <span class="f">arena_destroy</span>(&amp;a);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out">no individual free() needed, nums[9]=81, used=72/1024 bytes</div>
+  <div class="card">
+    <h4>Bump allocator, live</h4>
+    <div class="ctl"><button id="aInt">alloc int[10] (40 B)</button><button id="aStr">alloc char[32]</button><button id="aBig">alloc 300 B</button><button class="sec" id="aReset">arena_destroy</button></div>
+    <div class="arenaviz" id="arenaviz"></div>
+    <div class="log" id="alog" style="height:90px"></div>
+  </div>
+  <div class="box ok"><b>Why it's great</b>Allocation is just an addition, there is nothing to leak per object, and cleanup is one <code>free</code>. <b>Trade-off:</b> you can't free individual objects early.</div>
+</section>
+
+<section id="bugs">
+  <h2><span class="n">08</span>Classic memory bugs</h2>
+  <p>The programs below are intentionally broken. The outputs were produced by really compiling and running them with <code>gcc -fsanitize=address</code> (shortened).</p>
+
+  <h3>1) Memory leak</h3>
+  <p>An allocated block is never released. In long-running programs (servers) memory slowly runs out.</p>
+  <div class="code bad"><div class="bar"><span>✗ BUGGY · leak.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; <span class="m">3</span>; i++) {
+        <span class="t">int</span> *p = <span class="f">malloc</span>(<span class="m">100</span> * <span class="k">sizeof</span> *p);
+        p[<span class="m">0</span>] = i;
+    }   <span class="c">// no free -&gt; 3 x 400 bytes leaked</span>
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out err">ERROR: LeakSanitizer: detected memory leaks
+Direct leak of 1200 byte(s) in 3 object(s) allocated from: ...</div>
+
+  <h3>2) Use-after-free and double free</h3>
+  <p>Accessing a freed block, or freeing it twice, is undefined behavior. It may crash, may appear to work, and may become a security hole.</p>
+  <div class="code bad"><div class="bar"><span>✗ BUGGY · uaf.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">int</span> *p = <span class="f">malloc</span>(<span class="k">sizeof</span> *p);
+    *p = <span class="m">7</span>;
+    <span class="f">free</span>(p);
+    <span class="f">printf</span>(<span class="s">&quot;%d\n&quot;</span>, *p);   <span class="c">// use-after-free</span>
+    <span class="f">free</span>(p);              <span class="c">// double free</span>
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out err">ERROR: AddressSanitizer: heap-use-after-free on address 0x502000000010
+READ of size 4 at 0x502000000010 thread T0
+    #0 0x... in main uaf.c:8</div>
+  <div class="box ok"><b>Fix</b><code>free(p); p = NULL;</code> A second <code>free(p)</code> then becomes harmless, and an accidental use crashes immediately so you notice it.</div>
+
+  <h3>3) Buffer overflow</h3>
+  <p>Writing past the end of the allocation. The difference between <code>&lt;= n</code> and <code>&lt; n</code> (off-by-one) is one of the most common bugs.</p>
+  <div class="code bad"><div class="bar"><span>✗ BUGGY · overflow.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">int</span> *a = <span class="f">malloc</span>(<span class="m">4</span> * <span class="k">sizeof</span> *a);
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt;= <span class="m">4</span>; i++)   <span class="c">// &lt;= hatasi!</span>
+        a[i] = i;
+    <span class="f">free</span>(a);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div>
+  <div class="out err">ERROR: AddressSanitizer: heap-buffer-overflow on address 0x502000000020
+WRITE of size 4 at 0x502000000020 thread T0
+    #0 0x... in main overflow.c:6</div>
+
+  <h3>Cheat sheet</h3>
+  <table>
+    <tr><th>Bug</th><th>Symptom</th><th>Prevention</th></tr>
+    <tr><td>Leak</td><td>Memory use keeps growing</td><td><code>free</code> on every path (error branches too)</td></tr>
+    <tr><td>Dangling pointer</td><td>Random crashes, garbage data</td><td>Set to <code>NULL</code> after free</td></tr>
+    <tr><td>Double free</td><td><code>free(): double free detected</code></td><td>Clear ownership, set to <code>NULL</code></td></tr>
+    <tr><td>Buffer overflow</td><td>Corrupted neighbors, security holes</td><td>Bounds checks, use <code>sizeof</code></td></tr>
+    <tr><td>Uninitialized memory</td><td>Different results run to run</td><td><code>calloc</code> or zero it manually</td></tr>
+    <tr><td>NULL dereference</td><td>Segmentation fault</td><td>Check <code>malloc</code>'s return value</td></tr>
+  </table>
+</section>
+
+<section id="tools">
+  <h2><span class="n">09</span>Debugging tools</h2>
+  <div class="row">
+    <div class="card"><h4>AddressSanitizer (ASan)</h4>
+      <p style="margin:0;font-size:14.5px">A runtime checker built into the compiler. Fast, typically about 2× slowdown. Keep it <b>always on</b> while developing.</p>
+      <div class="code"><div class="bar"><span>terminal</span></div><pre>gcc -Wall -Wextra -g -fsanitize=address,undefined \
+    program.c -o program
+./program</pre></div></div>
+    <div class="card"><h4>Valgrind</h4>
+      <p style="margin:0;font-size:14.5px">Runs without recompiling and gives detailed leak reports. Slower (~20×). Common on Linux.</p>
+      <div class="code"><div class="bar"><span>terminal</span></div><pre>gcc -g program.c -o program
+valgrind --leak-check=full \
+         --show-leak-kinds=all ./program</pre></div></div>
+  </div>
+    <p>Real Valgrind output for the leaky program from earlier:</p>
+  <div class="out err">==  HEAP SUMMARY:
+==    in use at exit: 1,200 bytes in 3 blocks
+==    total heap usage: 3 allocs, 0 frees, 1,200 bytes allocated
+==  1,200 bytes in 3 blocks are definitely lost in loss record 1 of 1
+==    at 0x4846828: malloc (vgpreload_memcheck-amd64-linux.so)
+==    by 0x109167: main (leak.c:5)
+==  LEAK SUMMARY:
+==    definitely lost: 1,200 bytes in 3 blocks</div>
+  <p style="font-size:14.5px">Read it bottom-up: <i>3 allocs, 0 frees</i> says it all, and the <code>by ... main (leak.c:5)</code> line points to the exact <code>malloc</code> that was never freed.</p>
+  <div class="box"><b>Tip</b>The <code>-g</code> flag adds line numbers to the report. Without it you only see addresses.</div>
+</section>
+
+<section id="challenges">
+  <h2><span class="n">15</span>Bug hunt</h2>
+  <p>Each snippet has one memory bug. Pick the category, then see the explanation and the fix. Several of these were run under real tools to confirm the bug.</p>
+  <div id="chalbox"></div>
+</section>
+
+<section id="practices">
+  <h2><span class="n">10</span>Best practices</h2>
+  <ol>
+    <li><b>Decide ownership.</b> Every block has one "owner" (a function or a struct) who is responsible for freeing it.</li>
+    <li><b>Write alloc/free pairs together.</b> The moment you write <code>malloc</code>, write its <code>free</code>.</li>
+    <li><b>Use <code>sizeof *p</code></b> instead of <code>sizeof(int)</code>. If the type changes, the code doesn't break.</li>
+    <li><b>Watch for multiplication overflow.</b> <code>n * sizeof *p</code> can overflow for huge <code>n</code>; <code>calloc(n, sizeof *p)</code> checks that for you.</li>
+    <li><b>Set pointers to <code>NULL</code> after free.</b></li>
+    <li><b>Clean up on error paths.</b> When allocating several resources, the <code>goto cleanup;</code> pattern is legitimate and common in C.</li>
+    <li><b>Develop with sanitizers.</b> Catch bugs on your machine, not in production.</li>
+  </ol>
+  <h3>The <code>goto cleanup</code> pattern</h3>
+  <div class="code good"><div class="bar"><span>cleanup.c (excerpt)</span></div><pre><span class="t">int</span> <span class="f">process</span>(<span class="t">void</span>) {
+    <span class="t">int</span> rc = -<span class="m">1</span>;
+    <span class="t">char</span> *a = <span class="m">NULL</span>, *b = <span class="m">NULL</span>;
+
+    a = <span class="f">malloc</span>(<span class="m">100</span>);
+    <span class="k">if</span> (!a) <span class="k">goto</span> out;
+    b = <span class="f">malloc</span>(<span class="m">200</span>);
+    <span class="k">if</span> (!b) <span class="k">goto</span> out;
+
+    <span class="c">/* ... do the work ... */</span>
+    rc = <span class="m">0</span>;
+out:
+    <span class="f">free</span>(b);        <span class="c">// free(NULL) is harmless</span>
+    <span class="f">free</span>(a);
+    <span class="k">return</span> rc;
+}</pre></div>
+  <div class="box warn"><b>Careful</b>Initialize every pointer to <code>NULL</code> at the top of the function, before the first <code>goto</code>, as shown above.</div>
+</section>
+
+<section id="exercises">
+  <h2><span class="n">17</span>Practice exercises</h2>
+  <p>Try each one on your own first (compile with <code>-fsanitize=address</code>!), then open the solution. All solutions were compiled and run clean.</p>
+
+  <div class="ex"><h4>Exercise 1 · Warm-up</h4><p>Write <code>int *range(int n)</code> that returns a heap array <code>{0, 1, …, n-1}</code>, or <code>NULL</code> if <code>n &lt;= 0</code> or allocation fails.</p></div>
+  <details class="sol"><summary>Show solution</summary><div class="code"><div class="bar"><span>ex_range.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+/* Returns {<span class="m">0</span>, <span class="m">1</span>, ..., n-<span class="m">1</span>} on the heap, or NULL. Caller frees. */
+<span class="t">int</span> *<span class="f">range</span>(<span class="t">int</span> n) {
+    <span class="k">if</span> (n &lt;= <span class="m">0</span>) <span class="k">return</span> NULL;
+    <span class="t">int</span> *r = <span class="f">malloc</span>((<span class="t">size_t</span>)n * <span class="k">sizeof</span> *r);
+    <span class="k">if</span> (!r) <span class="k">return</span> NULL;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; n; i++) r[i] = i;
+    <span class="k">return</span> r;
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    <span class="t">int</span> *r = <span class="f">range</span>(<span class="m">5</span>);
+    <span class="k">if</span> (!r) <span class="k">return</span> <span class="m">1</span>;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">0</span>; i &lt; <span class="m">5</span>; i++) <span class="f">printf</span>(<span class="s">&quot;%d &quot;</span>, r[i]);
+    <span class="f">printf</span>(<span class="s">&quot;\n&quot;</span>);
+    <span class="f">free</span>(r);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div><div class="out">0 1 2 3 4 </div></details>
+
+  <div class="ex"><h4>Exercise 2 · Growable stack</h4><p>Implement an <code>IntStack</code> with <code>push</code>, <code>pop</code> and <code>free</code>. Start with capacity 0 and double when full. Use the safe <code>realloc</code> pattern.</p></div>
+  <details class="sol"><summary>Show solution</summary><div class="code"><div class="bar"><span>ex_stack.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="k">typedef</span> <span class="k">struct</span> { <span class="t">int</span> *items; <span class="t">size_t</span> len, cap; } IntStack;
+
+<span class="t">int</span> <span class="f">stack_push</span>(IntStack *s, <span class="t">int</span> v) {
+    <span class="k">if</span> (s-&gt;len == s-&gt;cap) {
+        <span class="t">size_t</span> nc = s-&gt;cap ? s-&gt;cap * <span class="m">2</span> : <span class="m">4</span>;
+        <span class="t">int</span> *tmp = <span class="f">realloc</span>(s-&gt;items, nc * <span class="k">sizeof</span> *tmp);
+        <span class="k">if</span> (!tmp) <span class="k">return</span> -<span class="m">1</span>;
+        s-&gt;items = tmp;
+        s-&gt;cap = nc;
+    }
+    s-&gt;items[s-&gt;len++] = v;
+    <span class="k">return</span> <span class="m">0</span>;
+}
+
+<span class="t">int</span> <span class="f">stack_pop</span>(IntStack *s, <span class="t">int</span> *out) {
+    <span class="k">if</span> (s-&gt;len == <span class="m">0</span>) <span class="k">return</span> -<span class="m">1</span>;
+    *out = s-&gt;items[--s-&gt;len];
+    <span class="k">return</span> <span class="m">0</span>;
+}
+
+<span class="t">void</span> <span class="f">stack_free</span>(IntStack *s) {
+    <span class="f">free</span>(s-&gt;items);
+    *s = (IntStack){<span class="m">0</span>};
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    IntStack s = {<span class="m">0</span>};                 <span class="c">// zero-init: items=NULL, len=0, cap=0</span>
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">1</span>; i &lt;= <span class="m">6</span>; i++) <span class="f">stack_push</span>(&amp;s, i * <span class="m">10</span>);
+    <span class="t">int</span> v;
+    <span class="k">while</span> (<span class="f">stack_pop</span>(&amp;s, &amp;v) == <span class="m">0</span>) <span class="f">printf</span>(<span class="s">&quot;%d &quot;</span>, v);
+    <span class="f">printf</span>(<span class="s">&quot;\n&quot;</span>);
+    <span class="f">stack_free</span>(&amp;s);
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div><div class="out">60 50 40 30 20 10 </div></details>
+
+  <div class="ex"><h4>Exercise 3 · Linked list removal</h4><p>Write <code>Node *remove_value(Node *head, int v)</code> that unlinks <b>and frees</b> the first node holding <code>v</code>. Hint: use a pointer to the link (<code>Node **</code>) so the head needs no special case.</p></div>
+  <details class="sol"><summary>Show solution</summary><div class="code"><div class="bar"><span>ex_remove.c</span><button data-copy>Copy</button></div><pre><span class="k">#include</span> &lt;stdio.h&gt;
+<span class="k">#include</span> &lt;stdlib.h&gt;
+
+<span class="k">typedef</span> <span class="k">struct</span> Node { <span class="t">int</span> value; <span class="k">struct</span> Node *next; } Node;
+
+Node *<span class="f">push</span>(Node *h, <span class="t">int</span> v) {
+    Node *n = <span class="f">malloc</span>(<span class="k">sizeof</span> *n);
+    <span class="k">if</span> (!n) <span class="k">return</span> h;
+    n-&gt;value = v; n-&gt;next = h;
+    <span class="k">return</span> n;
+}
+
+/* Removes the first node holding v. Returns the new head. */
+Node *<span class="f">remove_value</span>(Node *head, <span class="t">int</span> v) {
+    Node **link = &amp;head;                 <span class="c">// pointer to the pointer we may rewrite</span>
+    <span class="k">while</span> (*link) {
+        <span class="k">if</span> ((*link)-&gt;value == v) {
+            Node *dead = *link;
+            *link = dead-&gt;next;          <span class="c">// unlink first...</span>
+            <span class="f">free</span>(dead);                  <span class="c">// ...then free</span>
+            break;
+        }
+        link = &amp;(*link)-&gt;next;
+    }
+    <span class="k">return</span> head;
+}
+
+<span class="t">int</span> <span class="f">main</span>(<span class="t">void</span>) {
+    Node *h = NULL;
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="m">1</span>; i &lt;= <span class="m">5</span>; i++) h = <span class="f">push</span>(h, i);   <span class="c">// 5 4 3 2 1</span>
+    h = <span class="f">remove_value</span>(h, <span class="m">3</span>);
+    h = <span class="f">remove_value</span>(h, <span class="m">5</span>);
+    <span class="k">for</span> (Node *p = h; p; p = p-&gt;next) <span class="f">printf</span>(<span class="s">&quot;%d &quot;</span>, p-&gt;value);
+    <span class="f">printf</span>(<span class="s">&quot;\n&quot;</span>);
+    <span class="k">while</span> (h) { Node *n = h-&gt;next; <span class="f">free</span>(h); h = n; }
+    <span class="k">return</span> <span class="m">0</span>;
+}</pre></div><div class="out">4 2 1 </div></details>
+
+  <div class="ex"><h4>Exercise 4 · Think</h4><p>In <code>person_create</code>, why does the second <code>malloc</code> failure branch call <code>free(p)</code> before returning <code>NULL</code>?</p></div>
+  <details class="sol"><summary>Show answer</summary><p>Because the first <code>malloc</code> (the struct) already succeeded. Returning <code>NULL</code> without freeing it would leak that block, and the caller has no pointer to free since we returned <code>NULL</code>.</p></details>
+</section>
+
+<section id="quiz">
+  <h2><span class="n">11</span>Test yourself</h2>
+  <div id="quizbox"></div>
+  <div class="score" id="score"></div>
+</section>
+
+<section id="cheatsheet">
+  <h2><span class="n">19</span>Cheat sheet and glossary</h2>
+  <h3>Allocation quick reference</h3>
+  <table>
+    <tr><th>Task</th><th>Idiom</th></tr>
+    <tr><td>Allocate one object</td><td><code>T *p = malloc(sizeof *p);</code></td></tr>
+    <tr><td>Allocate array, zeroed</td><td><code>T *a = calloc(n, sizeof *a);</code></td></tr>
+    <tr><td>Grow safely</td><td><code>T *t = realloc(a, m * sizeof *t); if (!t) {…} a = t;</code></td></tr>
+    <tr><td>Copy a string</td><td><code>char *c = malloc(strlen(s)+1); memcpy(c, s, strlen(s)+1);</code></td></tr>
+    <tr><td>Release</td><td><code>free(p); p = NULL;</code></td></tr>
+    <tr><td>Debug build</td><td><code>gcc -g -Wall -Wextra -fsanitize=address,undefined</code></td></tr>
+  </table>
+  <h3>Glossary</h3>
+  <div class="cg">
+    <div><b>Heap</b>Region for dynamic allocations that live until freed.</div>
+    <div><b>Stack</b>Region for locals; frames are pushed/popped automatically.</div>
+    <div><b>Dangling pointer</b>A pointer to memory that has been freed or has gone out of scope.</div>
+    <div><b>Memory leak</b>Allocated memory that is no longer reachable and never freed.</div>
+    <div><b>Double free</b>Freeing the same block twice. Undefined behavior.</div>
+    <div><b>Undefined behavior (UB)</b>Code the standard gives no meaning: anything can happen, including "seems fine".</div>
+    <div><b>Buffer overflow</b>Reading or writing outside an allocated block.</div>
+    <div><b>Fragmentation</b>Free memory split into pieces too small to satisfy a big request.</div>
+    <div><b>Alignment</b>The rule that a value's address is a multiple of some number (usually its size).</div>
+    <div><b>Padding</b>Unused bytes the compiler inserts to satisfy alignment.</div>
+    <div><b>ASLR</b>OS randomization of memory addresses on each run.</div>
+    <div><b>Arena</b>A big block that hands out slices and is freed all at once.</div>
+    <div><b>Ownership</b>The one piece of code responsible for freeing a block.</div>
+    <div><b>Sanitizer</b>Compiler-inserted runtime checks that report memory errors.</div>
+  </div>
+  <div class="box ok"><b>You made it!</b>Next steps: write a small hash table or string builder with create/destroy, run it under ASan and Valgrind, and read your allocator's docs (<code>man malloc</code>).</div>
+</section>
+
+<footer>All code examples were compiled and run with <code>gcc -Wall -Wextra -fsanitize=address,undefined</code>.</footer>
+</main>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const secs=[['intro','Why memory management?'],['layout','Memory layout'],['stackheap','Stack and Heap'],['pointer','Pointer basics'],['malloc','malloc / free'],['array','Dynamic array'],['array2d','2D arrays'],['strings','Strings and buffers'],['structs','Structs and padding'],['list','Linked list'],['ownership','Ownership'],['arena','Arena allocators'],['bugs','Classic bugs'],['tools','Tools'],['challenges','Bug hunt'],['practices','Best practices'],['exercises','Exercises'],['quiz','Quiz'],['cheatsheet','Cheat sheet']];
+secs.forEach(([id,t],i)=>{
+  const a=document.createElement('a');a.href='#'+id;a.textContent=(i+1<10?'0':'')+(i+1)+'  '+t;a.dataset.id=id;$('#nav').appendChild(a);
+  const m=document.createElement('a');m.href='#'+id;m.textContent=t;$('#mobnav').appendChild(m);
+});
+function onScroll(){
+  let cur=secs[0][0];
+  secs.forEach(([id])=>{const e=document.getElementById(id);if(e.getBoundingClientRect().top<120)cur=id;});
+  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.id===cur));
+  const h=document.documentElement;$('#prog').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100||0)+'%';
+}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-copy]');if(!b)return;
+  const txt=b.closest('.code').querySelector('pre').innerText;
+  try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy',1400)},()=>{b.textContent='Select & copy'})}catch(_){b.textContent='Select & copy'}
+});
+
+const SEG={
+ stack:['Stack','Local variables, function parameters and return addresses. Grows on each call, shrinks on return. Managed automatically. Very deep recursion or huge local arrays cause a <b>stack overflow</b>.','int local = 42;'],
+ heap:['Heap','Dynamic memory from <code>malloc</code>/<code>calloc</code>/<code>realloc</code>. You decide its lifetime: it lives until you <code>free</code> it. Use it for data whose size is only known at runtime.','int *p = malloc(100);'],
+ bss:['BSS','Global and <code>static</code> variables with no initializer (or zero). The OS zeroes them at program start. They take no space in the executable file.','int counter; static int total;'],
+ data:['Data','Global and <code>static</code> variables with a non-zero initial value. Stored in the program file.','int limit = 100;'],
+ text:['Text (code)','Compiled machine code and usually string literals. Read-only: <code>char *s = "abc"; s[0]=\'x\';</code> segfaults.','void func(void) { ... }']
+};
+$$('#mem .seg[data-k]').forEach(el=>el.onclick=()=>{
+  $$('#mem .seg').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+  const [t,d,ex]=SEG[el.dataset.k];
+  $('#seginfo').innerHTML=`<b>${t}</b><p style="margin:6px 0">${d}</p><code>${ex}</code>`;
+});
+
+let fr=[];function drawStack(){
+  $('#frames').innerHTML=fr.map(n=>`<div class="frame">fact(n=${n})</div>`).join('');
+  $('#sNote').innerHTML=fr.length?`Depth: <b>${fr.length}</b> frame(s). ${fr.at(-1)<=1?'Base case! Time to return.':'You can call <code>fact('+(fr.at(-1)-1)+')</code>.'}`:'Stack is empty. Call to start.';
+}
+function sReset(){fr=[4];drawStack()}
+$('#sPush').onclick=()=>{if(!fr.length){sReset();return}const n=fr.at(-1);if(n<=1){$('#sNote').innerHTML='<b>n=1</b>: base case, stop calling. Use the <i>Return</i> button.';return}fr.push(n-1);drawStack()};
+$('#sPop').onclick=()=>{fr.pop();drawStack()};
+$('#sReset').onclick=sReset;sReset();
+
+function pviz(){
+  const sz=+$('#ptype').value,i=+$('#pi').value;$('#piv').textContent=i;
+  const base=0x1000;let h='<div style="display:flex;gap:3px;overflow:auto;padding-bottom:6px">';
+  for(let k=0;k<6;k++){
+    const adr=base+k*sz,sel=k===i;
+    h+=`<div style="flex:none;text-align:center;width:${Math.max(56,sz*14)}px"><div style="border:2px solid ${sel?'var(--acc)':'var(--line)'};background:${sel?'rgba(79,195,247,.2)':'var(--panel2)'};border-radius:6px;padding:8px 2px;font:12px 'JetBrains Mono',monospace">arr[${k}]</div><div style="font:11px 'JetBrains Mono',monospace;color:${sel?'var(--acc)':'var(--mute)'};margin-top:4px">0x${adr.toString(16)}</div></div>`;
+  }
+  h+='</div>';
+  h+=`<p style="margin:8px 0 0;font-size:14px"><code>p = arr</code> → <code>0x1000</code><br><code>p + ${i}</code> → <code>0x${(base+i*sz).toString(16)}</code> &nbsp;(0x1000 + ${i} × ${sz} = +${i*sz} bytes)</p>`;
+  $('#pviz').innerHTML=h;
+}
+$('#ptype').onchange=pviz;$('#pi').oninput=pviz;pviz();
+
+const N=64,COL=['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8','#4db6ac','#f06292','#a1887f','#9575cd','#4dd0e1'];
+let H;
+function hInit(){H={cells:Array(N).fill(null),ptrs:{},n:0};$('#hlog').innerHTML='';log('Heap ready: 64 empty cells.');hDraw()}
+function log(m,c=''){const d=document.createElement('div');d.className=c;d.textContent='> '+m;$('#hlog').appendChild(d);$('#hlog').scrollTop=1e5}
+function firstFit(sz){let run=0;for(let i=0;i<N;i++){run=H.cells[i]===null?run+1:0;if(run===sz)return i-sz+1}return -1}
+$('#bMalloc').onclick=()=>{
+  const sz=Math.max(1,Math.min(32,+$('#msize').value||1));const at=firstFit(sz);
+  const name='p'+(++H.n);
+  if(at<0){const free=H.cells.filter(c=>c===null).length;log(`${name} = malloc(${sz}) → NULL! (${free} cells free but no ${sz} contiguous${free>=sz?': FRAGMENTATION':''})`,'e');H.n--;return}
+  for(let i=at;i<at+sz;i++)H.cells[i]=name;
+  H.ptrs[name]={start:at,size:sz,state:'live'};
+  log(`${name} = malloc(${sz}) → cell ${at}`,'o');hDraw($('#psel').value=name)
+};
+function sel(){return H.ptrs[$('#psel').value]}
+$('#bFree').onclick=()=>{
+  const n=$('#psel').value,p=sel();if(!p)return;
+  if(p.state==='freed'){log(`free(${n}) → DOUBLE FREE! The program aborts.`,'e');return}
+  if(p.state==='lost'){log(`${n} was lost, you can no longer free it.`,'e');return}
+  for(let i=p.start;i<p.start+p.size;i++)H.cells[i]=null;
+  p.state='freed';log(`free(${n}) → ${p.size} cells returned. ${n} is now DANGLING. Set ${n}=NULL right away!`,'w');hDraw()
+};
+$('#bUse').onclick=()=>{
+  const n=$('#psel').value,p=sel();if(!p)return;
+  if(p.state==='freed')log(`*${n} → USE-AFTER-FREE! Undefined behavior.`,'e');
+  else if(p.state==='lost')log(`${n} was lost; you can't reach it.`,'e');
+  else log(`*${n} → valid, accessed ${p.size} cells.`,'o')
+};
+$('#bForget').onclick=()=>{
+  const n=$('#psel').value,p=sel();if(!p)return;
+  if(p.state!=='live'){log('Only meaningful for a live block.','w');return}
+  p.state='lost';log(`${n} = NULL (without free!) → ${p.size} cells LEAKED. The address is gone.`,'e');hDraw()
+};
+$('#bReset').onclick=hInit;
+function hDraw(){
+  $('#hgrid').innerHTML=H.cells.map((c,i)=>{
+    if(c===null)return `<div class="cell" title="free">${i}</div>`;
+    const p=H.ptrs[c],col=COL[(+c.slice(1)-1)%COL.length];
+    return `<div class="cell ${p.state==='lost'?'leak':''}" style="background:${col}" title="${c}">${c}</div>`}).join('');
+  const names=Object.keys(H.ptrs);const cur=$('#psel').value;
+  $('#psel').innerHTML=names.map(n=>`<option>${n}</option>`).join('');if(names.includes(cur))$('#psel').value=cur;
+  $('#ptrs').innerHTML=names.map(n=>{const p=H.ptrs[n];const t=p.state==='live'?`→ ${p.start}..${p.start+p.size-1}`:p.state==='freed'?`→ ${p.start} (dangling!)`:'(lost)';return `<span class="ptr ${p.state==='freed'?'dangling':''}" style="${p.state==='lost'?'color:var(--bad);border-color:var(--bad)':''}">${n} ${t}</span>`}).join('');
+  const used=H.cells.filter(c=>c!==null).length,leak=Object.values(H.ptrs).filter(p=>p.state==='lost').reduce((a,p)=>a+p.size,0);
+  let maxrun=0,run=0;H.cells.forEach(c=>{run=c===null?run+1:0;maxrun=Math.max(maxrun,run)});
+  $('#hstats').innerHTML=`<span>Used: <b>${used}</b>/64</span><span>Largest contiguous free: <b>${maxrun}</b></span><span>Leaked: <b style="color:${leak?'var(--bad)':'inherit'}">${leak}</b></span>`;
+}
+hInit();
+
+let V;function vReset(){V={size:0,cap:2,copies:0};vDraw()}
+$('#vAdd').onclick=()=>{let msg='';if(V.size===V.cap){V.copies+=V.size;msg=`<div class="box warn" style="margin:8px 0"><b>realloc!</b> Capacity ${V.cap} → ${V.cap*2}. ${V.size} elements moved to the new block.</div>`;V.cap*=2}V.size++;vDraw(msg)};
+$('#vReset').onclick=vReset;
+function vDraw(msg=''){
+  let h=msg+'<div style="display:flex;gap:4px;flex-wrap:wrap;margin:10px 0">';
+  for(let i=0;i<V.cap;i++)h+=`<div style="width:38px;height:38px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:12px 'JetBrains Mono',monospace;background:${i<V.size?'#1e6b52':'var(--panel2)'};border:1px solid var(--line)">${i<V.size?(i+1)**2:''}</div>`;
+  h+=`</div><div class="stats"><span>size: <b>${V.size}</b></span><span>capacity: <b>${V.cap}</b></span><span>total elements copied: <b>${V.copies}</b></span></div>`;
+  $('#vviz').innerHTML=h;
+}
+vReset();
+
+const QZ=[
+ ['Which of these lives on the heap?',['int x = 5; (inside main)','A block from malloc(sizeof(int))','A function parameter','Compiled code'],1,'Memory from malloc lives on the heap. Locals and parameters live on the stack.'],
+ ['What does malloc return when it cannot allocate?',['A zero-filled block','The program exits automatically','NULL','-1'],2,'A failed malloc returns NULL. If you do not check, you crash with a NULL dereference.'],
+ ['What is wrong with p = realloc(p, new_size);?',['Nothing','If it fails, the old block\'s address is lost (leak)','realloc cannot shrink','realloc wipes the data'],1,'On failure it returns NULL and, since p is overwritten, the old block leaks. Assign to a temporary first.'],
+ ['What does free(p); free(p); do?',['It is safe, the second is ignored','Double free: undefined behavior, usually abort','Cleans the block twice','Compile error'],1,'Freeing the same block twice is undefined behavior. The free(p); p = NULL; pattern prevents it.'],
+ ['int *p = malloc(10 * sizeof *p); p[10] = 1; what happens?',['Valid, there is an 11th element','Buffer overflow: writing one past the end','Compiler error','p grows automatically'],1,'Valid indices are 0..9. p[10] is out of bounds, a typical off-by-one heap overflow.'],
+ ['int a[4]; int *p = a; how many bytes does p + 2 advance? (int = 4 bytes)',['2 bytes','4 bytes','8 bytes','16 bytes'],2,'Pointer arithmetic scales by the type size: 2 × sizeof(int) = 8 bytes.'],
+ ['Why is returning the address of a local variable a bug?',['It will not compile','The stack frame is invalid once the function returns','The heap fills up','The pointer becomes unreadable'],1,'The local dies on return; the returned pointer is dangling.'],
+ ['What is the easiest way to catch leaks?',['printf','AddressSanitizer / Valgrind','strlen','The -O3 flag'],1,'ASan (-fsanitize=address) and Valgrind report leaks and most other memory errors.'],
+ ['struct { char a; int b; char c; } is 12 bytes on a typical 64-bit system. Why?',['Compilers add padding to keep members aligned','Each char takes 4 bytes','malloc rounds up','Structs always cost 12 bytes'],0,'int b must sit at a multiple of 4, and the struct size is rounded to the largest alignment. Reordering to int, char, char gives 8 bytes.'],
+ ['When must you use memmove instead of memcpy?',['When copying strings','When source and destination ranges may overlap','When copying more than 1 KB','When the data is on the heap'],1,'memcpy has undefined behavior on overlapping ranges; memmove handles overlap correctly.'],
+ ['What is the main benefit of an arena allocator?',['It prevents all bugs','Fast allocation and freeing a whole group with a single free','It lets you free any object individually','It uses less RAM than malloc always'],1,'Bump allocation is just pointer arithmetic, and one free releases everything. The trade-off is no early free of individual objects.'],
+ ['For a rows × cols int matrix in one contiguous block, how do you read element [r][c]?',['m[r][c]','m[r + c]','m[r * cols + c]','m[c * rows]'],2,'Row-major layout: skip r full rows (r*cols elements), then c more.']
+
+];
+let correct=0,answered=0;
+$('#quizbox').innerHTML=QZ.map((q,qi)=>`<div class="q" data-i="${qi}"><p>${qi+1}. ${q[0].replace(/</g,'&lt;')}</p>${q[1].map((o,oi)=>`<button class="opt" data-o="${oi}">${o.replace(/</g,'&lt;')}</button>`).join('')}<div class="exp">${q[3]}</div></div>`).join('');
+$$('.q').forEach(box=>{
+  const qi=+box.dataset.i;
+  box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const o=+b.dataset.o,ans=QZ[qi][2];
+    box.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+    box.querySelectorAll('.opt')[ans].classList.add('right');
+    if(o===ans)correct++;else b.classList.add('wrong');
+    box.querySelector('.exp').style.display='block';answered++;
+    if(answered===QZ.length)$('#score').textContent=`Score: ${correct}/${QZ.length} ${correct===QZ.length?'🎉 Perfect!':correct>=Math.ceil(QZ.length*.75)?'👏 Great job!':'📚 Review the sections above.'}`;
+  });
+});
+/* ===== extras ===== */
+// numbers follow nav order
+secs.forEach(([id],i)=>{const n=document.querySelector('#'+id+' h2 .n');if(n)n.textContent=String(i+1).padStart(2,'0')});
+// theme
+function setTheme(t){document.documentElement.dataset.theme=t;$('#theme').textContent=t==='light'?'🌙 Dark mode':'☀️ Light mode';try{localStorage.setItem('cmem-theme',t)}catch(_){}}
+let th='dark';try{th=localStorage.getItem('cmem-theme')||'dark'}catch(_){}
+$('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');setTheme(th);
+// hero animation
+(function(){const hv=$('#heroviz');for(let i=0;i<48;i++)hv.insertBefore(document.createElement('i'),hv.lastElementChild);
+ const cs=[...hv.querySelectorAll('i')],pal=['#e57373','#64b5f6','#81c784','#ffb74d','#ba68c8'];let blocks=[];
+ function tick(){const r=Math.random();
+  if(r<.6||!blocks.length){const sz=1+Math.floor(Math.random()*5),s=Math.floor(Math.random()*(48-sz));
+   if(cs.slice(s,s+sz).every(c=>!c.classList.contains('on'))){const col=pal[Math.floor(Math.random()*5)];cs.slice(s,s+sz).forEach(c=>{c.style.background=col;c.classList.add('on')});blocks.push([s,sz])}}
+  else{const [s,sz]=blocks.splice(Math.floor(Math.random()*blocks.length),1)[0];cs.slice(s,s+sz).forEach(c=>{c.style.background='';c.classList.remove('on')})}}
+ setInterval(tick,420);for(let i=0;i<8;i++)tick();})();
+// reveal
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.05});
+$$('section').forEach(s=>{s.classList.add('reveal');io.observe(s)});
+// mark done
+let doneSet=new Set();try{doneSet=new Set(JSON.parse(localStorage.getItem('cmem-done')||'[]'))}catch(_){}
+function paintDone(){$$('#nav a[data-id]').forEach(a=>a.classList.toggle('ck',doneSet.has(a.dataset.id)));
+  $$('.done button').forEach(b=>{const on=doneSet.has(b.dataset.id);b.classList.toggle('on',on);b.textContent=on?'✓ Completed':'Mark section as done'})}
+secs.forEach(([id])=>{const s=document.getElementById(id);if(id==='quiz')return;const d=document.createElement('div');d.className='done';
+  d.innerHTML=`<button data-id="${id}">Mark section as done</button>`;s.appendChild(d);
+  d.firstChild.onclick=()=>{doneSet.has(id)?doneSet.delete(id):doneSet.add(id);try{localStorage.setItem('cmem-done',JSON.stringify([...doneSet]))}catch(_){}paintDone()}});
+paintDone();
+
+// strings
+function strviz(){const v=$('#strin').value;let h='';[...v].forEach((c,i)=>h+=`<div class="byte" style="background:#1e6b52" title="index ${i}">${c===' '?'␣':c}</div>`);
+ h+=`<div class="byte" style="background:#c0392b" title="terminator">\\0</div>`;$('#strbytes').innerHTML=h;
+ $('#strinfo').innerHTML=`<code>strlen</code> = <b>${v.length}</b> &nbsp;→&nbsp; <code>malloc</code> needs <b>${v.length+1}</b> bytes`}
+$('#strin').oninput=strviz;strviz();
+
+// struct padding
+const TY={char:[1,'#4a6fa5'],short:[2,'#2e8b7a'],int:[4,'#8a5fb0'],double:[8,'#c77d36'],'char *':[8,'#b0475a']};
+let mem=[['char','a'],['int','b'],['char','c']];
+$('#padbtns').innerHTML=Object.keys(TY).map(t=>`<button class="sec" data-t="${t}">+ ${t}</button>`).join('')+'<button class="sec" id="padsort">Sort largest-first</button><button class="sec" id="padclr">Clear</button>';
+function layout(ms){let off=0,max=1,out=[];ms.forEach(([t,n])=>{const [sz]=TY[t];max=Math.max(max,sz);const pad=(sz-off%sz)%sz;if(pad)out.push({pad:pad,at:off});off+=pad;out.push({t,n,sz,at:off});off+=sz});const tail=(max-off%max)%max;if(tail)out.push({pad:tail,at:off});off+=tail;return{items:out,total:off}}
+function padDraw(){const L=layout(mem);let bh='',used=0;
+ L.items.forEach(it=>{if(it.pad){for(let i=0;i<it.pad;i++)bh+=`<div class="byte pad" title="padding">pad</div>`}else{used+=it.sz;for(let i=0;i<it.sz;i++)bh+=`<div class="byte" style="background:${TY[it.t][1]}" title="${it.n}@${it.at}">${i?'':it.n}</div>`}});
+ $('#padbytes').innerHTML=bh||'<i style="color:var(--mute)">Add members above.</i>';
+ $('#padlist').innerHTML=mem.map(([t,n],i)=>`<span>${t} ${n}</span>`).join('');
+ $('#padstats').innerHTML=`<span>sizeof: <b>${L.total}</b> bytes</span><span>data: <b>${used}</b></span><span>padding: <b style="color:${L.total-used?'var(--bad)':'var(--ok)'}">${L.total-used}</b></span>`;
+ $('#padcode').textContent='struct S {\n'+mem.map(([t,n])=>`    ${t==='char *'?'char *':t+' '}${n};`).join('\n')+'\n};'}
+$('#padbtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t){if(mem.length<10)mem.push([b.dataset.t,String.fromCharCode(97+mem.length)])}
+ else if(b.id==='padsort')mem.sort((x,y)=>TY[y[0]][0]-TY[x[0]][0]);else if(b.id==='padclr')mem=[];padDraw()};
+padDraw();
+
+// arena
+let AR;function arInit(){AR={cap:512,used:0,blocks:[]};$('#alog').innerHTML='';alog('arena_init(512) ok');arDraw()}
+function alog(m,c=''){const d=document.createElement('div');d.className=c;d.textContent='> '+m;$('#alog').appendChild(d);$('#alog').scrollTop=1e5}
+function aAlloc(n,lab,col){const al=(AR.used+7)&~7;if(al+n>AR.cap){alog(`arena_alloc(${n}) → NULL (only ${AR.cap-al} bytes left)`,'e');return}
+ AR.blocks.push({s:al,n,lab,col});AR.used=al+n;alog(`arena_alloc(${n}) → offset ${al}`,'o');arDraw()}
+function arDraw(){let h='',pos=0;AR.blocks.forEach(b=>{if(b.s>pos)h+=`<div style="width:${(b.s-pos)/AR.cap*100}%;background:#7a2a30" title="alignment padding"></div>`;
+ h+=`<div style="width:${b.n/AR.cap*100}%;background:${b.col}">${b.lab}</div>`;pos=b.s+b.n});
+ $('#arenaviz').innerHTML=h+`<div style="flex:1"></div>`}
+$('#aInt').onclick=()=>aAlloc(40,'int[10]','#8a5fb0');$('#aStr').onclick=()=>aAlloc(32,'char[32]','#2e8b7a');$('#aBig').onclick=()=>aAlloc(300,'300 B','#c77d36');
+$('#aReset').onclick=()=>{arInit();alog('arena_destroy → ONE free released everything','o')};arInit();
+
+// bug hunt
+const CH=[
+ {code:'char *t = "hello";\nchar *s = malloc(strlen(t));\nstrcpy(s, t);\nfree(s);',ans:2,ev:'ASan: heap-buffer-overflow, WRITE of size 6 in strcpy',exp:'"hello" needs 6 bytes (5 + the terminating \'\\0\') but only 5 were allocated.',fix:'char *s = malloc(strlen(t) + 1);'},
+ {code:'Node *p = head;\nwhile (p) {\n    free(p);\n    p = p->next;\n}',ans:1,ev:'ASan: heap-use-after-free, READ of size 8',exp:'p->next reads from a node that was just freed.',fix:'Node *next = p->next;\nfree(p);\np = next;'},
+ {code:'int load(const char *path) {\n    char *buf = malloc(4096);\n    FILE *f = fopen(path, "r");\n    if (!f) return -1;\n    /* ... read into buf ... */\n    free(buf);\n    fclose(f);\n    return 0;\n}',ans:0,ev:'Valgrind would report: 4,096 bytes definitely lost',exp:'When fopen fails, the function returns early and buf is never freed.',fix:'if (!f) { free(buf); return -1; }'},
+ {code:'char *get_name(void) {\n    char name[32] = "Ada";\n    return name;\n}',ans:3,ev:'gcc -Wall: warning: function returns address of local variable',exp:'name lives in the stack frame, which disappears when the function returns.',fix:'char *name = malloc(32);   // caller frees\nif (name) strcpy(name, "Ada");\nreturn name;'},
+ {code:'int *a = malloc(4 * sizeof *a);\nint sum = 0;\nfor (int i = 0; i < 4; i++)\n    sum += a[i];\nprintf("%d\\n", sum);\nfree(a);',ans:4,ev:'Valgrind: Conditional jump or move depends on uninitialised value(s)',exp:'malloc does not clear memory. The elements contain garbage.',fix:'int *a = calloc(4, sizeof *a);'},
+ {code:'void fill(int *a) {\n    for (unsigned i = 0; i < sizeof(a) / sizeof a[0]; i++)\n        a[i] = 1;\n}\n/* called with int arr[8] */',ans:5,ev:'Output: 1 1 0 0 0 0 0 0 (and gcc -Wall warns about sizeof-pointer-div)',exp:'Inside the function a is a pointer (8 bytes), not the array, so sizeof(a)/sizeof a[0] is 2, not 8.',fix:'void fill(int *a, size_t n)  // pass the length explicitly'}
+];
+const CT=['Memory leak','Use-after-free','Buffer overflow','Dangling pointer to a local','Uninitialized read','Wrong length (sizeof on pointer)'];
+$('#chalbox').innerHTML=CH.map((c,i)=>`<div class="q chal" data-i="${i}"><p>Bug #${i+1}</p><div class="code"><pre>${c.code.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</pre></div>${CT.map((t,j)=>`<button class="opt" data-o="${j}">${t}</button>`).join('')}<div class="verdict"></div></div>`).join('');
+$$('.chal').forEach(box=>{const c=CH[+box.dataset.i];box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+ const ok=+b.dataset.o===c.ans;box.querySelectorAll('.opt').forEach(x=>x.disabled=true);box.querySelectorAll('.opt')[c.ans].classList.add('right');if(!ok)b.classList.add('wrong');
+ const v=box.querySelector('.verdict');v.className='verdict '+(ok?'ok':'no');
+ v.innerHTML=`<b>${ok?'Correct!':'Not quite. It is: '+CT[c.ans]+'.'}</b><br>${c.exp}<br><span style="opacity:.8">Evidence: ${c.ev}</span><br><b>Fix:</b> <code style="white-space:pre-wrap">${c.fix.replace(/</g,'&lt;')}</code>`})});
+</script>
+</body>
+</html>
