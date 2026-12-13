@@ -37,9 +37,9 @@ def load_archive():
 
 
 def collect(known, only=None):
-    """Kaynakları tarar. Döner: (yeni kayıtlar, kaynak durumu)."""
+    """Kaynakları tarar. Döner: (yeni kayıtlar, kaynak durumu, dereceler)."""
     now = datetime.now(TZ).isoformat(timespec="seconds")
-    new, status = [], {}
+    new, status, levels = [], {}, {}
     for src in load_sources():
         name = src["name"]
         if only and only.lower() not in name.lower():
@@ -51,18 +51,21 @@ def collect(known, only=None):
             print(f"[HATA] {name}: {str(e)[:200]}")
             continue
         added = 0
-        for title, url, summary, published in items:
+        for title, url, summary, published, *extra in items:
+            severity = extra[0] if extra else ""
             key = item_key(name, title, url)
+            if severity:
+                levels[key] = severity
             if key in known:
                 continue
             known.add(key)
             new.append({"key": key, "source": name, "title": title, "url": url,
                         "summary": (summary or "")[:SUMMARY_LIMIT],
-                        "published": published or "", "added": now})
+                        "published": published or "", "added": now, "severity": severity})
             added += 1
         status[name] = "ok" if items else "boş"
         print(f"[{'OK ' if items else 'BOŞ'}] {name}: {len(items)} kayıt, {added} yeni")
-    return new, status
+    return new, status, levels
 
 
 def append(new):
@@ -73,15 +76,37 @@ def append(new):
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
 
 
+def apply_levels(archive, levels):
+    """Sonradan puanlanan kayıtların derecesini işler; hiçbir kayıt silinmez."""
+    changed = 0
+    for day, items in archive.items():
+        dirty = False
+        for item in items:
+            severity = levels.get(item["key"])
+            if severity and item.get("severity") != severity:
+                item["severity"] = severity
+                dirty = True
+                changed += 1
+        if dirty:
+            tmp = DATA / f"{day}.tmp"
+            tmp.write_text("".join(json.dumps(i, ensure_ascii=False) + "\n" for i in items), encoding="utf-8")
+            tmp.replace(DATA / f"{day}.jsonl")
+    return changed
+
+
 def main():
     ap = argparse.ArgumentParser(description="Güvenlik haber arşivini günceller")
     ap.add_argument("--only", help="Sadece adında bu metin geçen kaynakları çalıştır")
     args = ap.parse_args()
 
-    known = {i["key"] for items in load_archive().values() for i in items}
-    new, status = collect(known, args.only)
+    archive = load_archive()
+    known = {i["key"] for items in archive.values() for i in items}
+    new, status, levels = collect(known, args.only)
     if status and all(s == "hata" for s in status.values()):
         sys.exit("Hiçbir kaynağa ulaşılamadı.")  # GitHub hata bildirimi göndersin
+    changed = apply_levels(archive, levels)
+    if changed:
+        print(f"{changed} kaydın önem derecesi güncellendi.")
     if not new:
         print("Yeni haber yok.")
         return

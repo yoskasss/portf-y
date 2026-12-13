@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NewsPage } from "@/components/NewsPage";
 import { portfolio } from "@/data/portfolio";
-import { formatDate, newsDays, newsOfDay } from "@/lib/news";
+import { pageMeta } from "@/lib/meta";
+import { newsDays, newsOfDay } from "@/lib/news";
+import { formatDate } from "@/lib/news-shared";
 
-export const metadata: Metadata = {
-  title: `News Archive — ${portfolio.name}`,
-  alternates: { canonical: "/news/archive" },
-};
+export const metadata: Metadata = pageMeta(
+  `News Archive — ${portfolio.name}`,
+  "Every security news item, day by day.",
+  "/news/archive",
+);
 
 export default function Archive() {
   const days = newsDays().map((day) => ({ day, count: newsOfDay(day).length }));

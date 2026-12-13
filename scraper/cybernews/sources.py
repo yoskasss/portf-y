@@ -25,6 +25,33 @@ def load_sources():
     return json.loads((BASE / "sources.json").read_text(encoding="utf-8"))
 
 
+def level(score=None, label=""):
+    """CVSS puanı veya etiketinden 'critical' / 'high' / 'medium' / 'low' / ''."""
+    label = str(label or "").lower()
+    if label in ("critical", "high", "medium", "low"):
+        return label
+    if label == "moderate":
+        return "medium"
+    try:
+        s = float(score)
+    except (TypeError, ValueError):
+        return ""
+    return "critical" if s >= 9 else "high" if s >= 7 else "medium" if s >= 4 else "low" if s > 0 else ""
+
+
+def cve5_level(rec):
+    """CVE 5 kaydındaki CVSS bilgisinden derece."""
+    containers = rec.get("containers") or {}
+    for c in [containers.get("cna") or {}, *(containers.get("adp") or [])]:
+        for m in c.get("metrics") or []:
+            for key, d in m.items():
+                if key.startswith("cvss") and isinstance(d, dict):
+                    found = level(d.get("baseScore"), d.get("baseSeverity"))
+                    if found:
+                        return found
+    return ""
+
+
 # ---------------------------------------------------------------- RSS
 def parse_feed(content, limit=30):
     feed = feedparser.parse(content)
@@ -33,8 +60,10 @@ def parse_feed(content, limit=30):
         title = clean(e.get("title"), 240)
         link = e.get("link", "")
         if title and link:
-            out.append((title, link, clean(e.get("summary") or e.get("description")),
-                        e.get("published") or e.get("updated") or ""))
+            raw = e.get("summary") or e.get("description")
+            m = re.search(r"CVSS rating of (\d+(?:\.\d)?)", str(raw or ""))
+            out.append((title, link, clean(raw), e.get("published") or e.get("updated") or "",
+                        level(m.group(1)) if m else ""))
     return out
 
 
@@ -76,15 +105,16 @@ def fetch_nvd(src):
     for cve in vulns[: int(src.get("max_items", 30))]:
         cid = cve.get("id", "CVE")
         desc = next((d["value"] for d in cve.get("descriptions", []) if d.get("lang") == "en"), "")
-        score = ""
+        score, severity = "", ""
         for key in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
             m = cve.get("metrics", {}).get(key)
             if m:
                 d = m[0].get("cvssData", {})
                 score = f" CVSS {d.get('baseScore')} ({d.get('baseSeverity') or m[0].get('baseSeverity', '')})."
+                severity = level(d.get("baseScore"), d.get("baseSeverity") or m[0].get("baseSeverity"))
                 break
         results.append((clean(f"{cid} — {desc}", 240), f"https://nvd.nist.gov/vuln/detail/{cid}",
-                        clean(desc + score), cve.get("published", "")))
+                        clean(desc + score), cve.get("published", ""), severity))
     return results
 
 
@@ -161,7 +191,7 @@ def fetch_cve_delta(src):
         summary = clean(desc + (f" Affected product: {product}." if product else ""), 1800)
         results.append((clean(title, 240),
                         ref.get("cveOrgLink") or f"https://www.cve.org/CVERecord?id={cve_id}",
-                        summary, ref.get("dateUpdated", "")))
+                        summary, ref.get("dateUpdated", ""), cve5_level(rec)))
     return results
 
 
@@ -198,7 +228,8 @@ def fetch_github(src):
         summary = clean(adv.get("summary", ""), 1800)
         results.append((clean(f"{ghsa} — {summary}", 240),
                         adv.get("html_url") or "https://github.com/advisories", summary,
-                        adv.get("published_at") or adv.get("updated_at") or ""))
+                        adv.get("published_at") or adv.get("updated_at") or "",
+                        level(label=adv.get("severity"))))
     return results
 
 
@@ -233,7 +264,8 @@ def fetch_osv(src):
                 if aliases:
                     title += f" ({aliases})"
                 results.append((clean(title, 240), f"https://osv.dev/vulnerability/{vid}",
-                                clean(summary, 1800), modified))
+                                clean(summary, 1800), modified,
+                                level(label=(rec.get("database_specific") or {}).get("severity"))))
         except Exception as e:
             errors.append(f"{eco}: {e}")
     if not results and errors:
@@ -258,7 +290,8 @@ def circl_record(v):
     published = (v.get("published") or meta.get("datePublished") or v.get("modified")
                  or (doc.get("tracking") or {}).get("current_release_date") or "")
     link = v.get("link") or f"https://vulnerability.circl.lu/vuln/{quote(str(vid), safe=':-')}"
-    return clean(title, 240), link, clean(text), published
+    severity = level(label=(v.get("database_specific") or {}).get("severity")) or cve5_level(v)
+    return clean(title, 240), link, clean(text), published, severity
 
 
 def fetch_circl(src):
