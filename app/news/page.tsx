@@ -7,7 +7,7 @@ import { portfolio } from "@/data/portfolio";
 import { formatDate, latestNews, newsDays } from "@/lib/news";
 
 export const metadata: Metadata = {
-  title: `Security News — ${portfolio.name}`,
+  title: `Security News — ${portfolio.handle}`,
   description: "Latest vulnerabilities and security advisories, collected automatically.",
   alternates: { canonical: "/news" },
 };
