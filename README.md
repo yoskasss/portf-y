@@ -31,3 +31,19 @@ Or with the CLI: `npx vercel` (preview) / `npx vercel --prod`.
 ## Hidden routes
 
 - `/spotify` — redirects to the Spotify profile; not linked from the home page.
+
+## Security news (`/news`)
+
+GitHub Actions runs `scraper/` every hour, appends new items to `data/news/*.jsonl` and commits.
+Vercel then rebuilds the site, so the news is embedded in static HTML. Old items are never removed.
+
+Setup (once):
+
+1. Push the project **including the `.github` folder** to GitHub.
+2. GitHub: Settings -> Actions -> General -> Workflow permissions -> **Read and write permissions**.
+3. GitHub: Actions -> "Haberleri güncelle" -> **Run workflow** for the first scan.
+
+- Sources: `scraper/sources.json`. Frequency: `cron` in `.github/workflows/update.yml`.
+- Optional secret: `NVD_API_KEY`.
+- The workflow commits as the repository owner, because Vercel Hobby may not deploy other authors. Change this if the repo belongs to an organization.
+- Test locally: `pip install -r scraper/requirements.txt && (cd scraper && python -m cybernews.build)`.

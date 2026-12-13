@@ -1,0 +1,76 @@
+[
+  {
+    "name": "NIST NVD",
+    "type": "nvd_api",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+    "days": 2,
+    "max_items": 2000
+  },
+  {
+    "name": "MITRE CVE",
+    "type": "cve_delta",
+    "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/deltaLog.json",
+    "max_new": 100
+  },
+  {
+    "name": "CISA KEV",
+    "type": "json_cisa_kev",
+    "url": "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+    "max_items": 50
+  },
+  {
+    "name": "GitHub Advisory Database",
+    "type": "github_advisories",
+    "url": "https://api.github.com/advisories"
+  },
+  {
+    "name": "OSV.dev",
+    "type": "osv",
+    "url": "https://osv-vulnerabilities.storage.googleapis.com",
+    "ecosystems": [
+      "PyPI",
+      "npm",
+      "Go",
+      "Maven",
+      "crates.io"
+    ],
+    "per_ecosystem": 20
+  },
+  {
+    "name": "CIRCL Vulnerability-Lookup",
+    "type": "json_circl_recent",
+    "url": "https://vulnerability.circl.lu/api/vulnerability/last"
+  },
+  {
+    "name": "FIRST EPSS",
+    "type": "epss",
+    "url": "https://api.first.org/data/v1/epss",
+    "max_cve_age_years": 1,
+    "top": 10
+  },
+  {
+    "name": "Google Project Zero",
+    "type": "project_zero",
+    "url": "https://projectzero.google/",
+    "feed_urls": [
+      "https://projectzero.google/feed.xml",
+      "https://projectzero.google/rss.xml",
+      "https://googleprojectzero.blogspot.com/feeds/posts/default"
+    ]
+  },
+  {
+    "name": "Microsoft MSRC",
+    "type": "rss",
+    "url": "https://api.msrc.microsoft.com/update-guide/rss"
+  },
+  {
+    "name": "Zero Day Initiative - Advisories",
+    "type": "rss",
+    "url": "https://www.zerodayinitiative.com/rss/published/"
+  },
+  {
+    "name": "Zero Day Initiative - Blog",
+    "type": "rss",
+    "url": "https://www.zerodayinitiative.com/blog?format=rss"
+  }
+]

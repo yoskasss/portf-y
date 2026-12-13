@@ -4,6 +4,7 @@ import { About } from "@/components/About";
 import { Links } from "@/components/Links";
 import { Projects } from "@/components/Projects";
 import { Skills } from "@/components/Skills";
+import { LatestNews } from "@/components/LatestNews";
 import { Footer } from "@/components/Footer";
 import FollowerStats from "@/components/FollowerStats";
 import VisitorCounter from "@/components/VisitorCounter";
@@ -30,6 +31,7 @@ export default function Home() {
         </div>
         <Projects />
         <Skills />
+        <LatestNews />
       </main>
       <Footer />
     </>
