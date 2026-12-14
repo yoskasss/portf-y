@@ -6,6 +6,7 @@ const nav = [
   { href: "/#find-me", label: "find me" },
   { href: "/#projects", label: "projects" },
   { href: "/#skills", label: "skills" },
+  { href: "/#resume", label: "cv" },
   { href: "/news", label: "news" },
 ];
 
