@@ -69,17 +69,20 @@ def parse_feed(content, limit=30):
 
 def fetch_rss(src):
     h = {"User-Agent": UA, "Accept": "application/rss+xml, application/atom+xml, application/xml, */*"}
-    r = requests.get(src["url"], headers=h, timeout=30)
-    r.raise_for_status()
-    out = parse_feed(r.content)
-    if not out:  # bot UA engellenmiş olabilir
-        r = requests.get(src["url"], headers={**h, "User-Agent": BROWSER_UA}, timeout=30)
-        r.raise_for_status()
+    error = None
+    for agent in (UA, BROWSER_UA):  # bazı siteler bot kimliğini engeller
+        try:
+            r = requests.get(src["url"], headers={**h, "User-Agent": agent}, timeout=30)
+            r.raise_for_status()
+        except requests.RequestException as e:
+            error = e
+            continue
         out = parse_feed(r.content)
-    if not out:
-        raise RuntimeError(f"RSS çözümlenemedi (content-type={r.headers.get('Content-Type')}, "
-                           f"ilk bayt={r.content[:80]!r}) — adres RSS değil olabilir")
-    return out
+        if out:
+            return out
+        error = RuntimeError(f"RSS çözümlenemedi (content-type={r.headers.get('Content-Type')}, "
+                             f"ilk bayt={r.content[:80]!r}) — adres RSS değil olabilir")
+    raise error
 
 
 # ---------------------------------------------------------------- NIST NVD (resmi API 2.0)

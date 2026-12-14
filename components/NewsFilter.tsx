@@ -47,7 +47,7 @@ export default function NewsFilter({ sources, day, children }: { sources: string
     }, delay);
   };
 
-  const chip = (key: "source" | "level", value: string, label: string) => (
+  const chip = (key: "level", value: string, label: string) => (
     <button
       key={label}
       type="button"
@@ -77,10 +77,17 @@ export default function NewsFilter({ sources, day, children }: { sources: string
           {chip("level", "", "Any severity")}
           {LEVELS.map((l) => chip("level", l.value, l.label))}
         </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {chip("source", "", "All sources")}
-          {sources.map((s) => chip("source", s, s))}
-        </div>
+        <select
+          value={filters.source}
+          onChange={(e) => update({ source: e.target.value })}
+          aria-label="Source"
+          className="mt-2 w-full cursor-pointer border border-border bg-bg px-3 py-2 text-xs text-fg/80 hover:border-border-hover sm:w-auto"
+        >
+          <option value="">All sources ({sources.length})</option>
+          {sources.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
         {active && (
           <p className="mt-6 text-sm text-muted" aria-live="polite">
             {status === "loading" && "// searching…"}

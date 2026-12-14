@@ -72,5 +72,145 @@
     "name": "Zero Day Initiative - Blog",
     "type": "rss",
     "url": "https://www.zerodayinitiative.com/blog?format=rss"
+  },
+  {
+    "name": "BleepingComputer",
+    "type": "rss",
+    "url": "https://www.bleepingcomputer.com/feed/"
+  },
+  {
+    "name": "The Hacker News",
+    "type": "rss",
+    "url": "https://feeds.feedburner.com/TheHackersNews"
+  },
+  {
+    "name": "SecurityWeek",
+    "type": "rss",
+    "url": "https://www.securityweek.com/feed/"
+  },
+  {
+    "name": "Krebs on Security",
+    "type": "rss",
+    "url": "https://krebsonsecurity.com/feed/"
+  },
+  {
+    "name": "SANS Internet Storm Center",
+    "type": "rss",
+    "url": "https://isc.sans.edu/rssfeed_full.xml"
+  },
+  {
+    "name": "CISA Advisories",
+    "type": "rss",
+    "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+  },
+  {
+    "name": "NCSC UK",
+    "type": "rss",
+    "url": "https://www.ncsc.gov.uk/api/1/services/v1/news-rss-feed.xml"
+  },
+  {
+    "name": "Cisco Security Advisories",
+    "type": "rss",
+    "url": "https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml"
+  },
+  {
+    "name": "Cisco Talos",
+    "type": "rss",
+    "url": "https://blog.talosintelligence.com/rss/"
+  },
+  {
+    "name": "Unit 42",
+    "type": "rss",
+    "url": "https://unit42.paloaltonetworks.com/feed/"
+  },
+  {
+    "name": "Securelist",
+    "type": "rss",
+    "url": "https://securelist.com/feed/"
+  },
+  {
+    "name": "Microsoft Security Blog",
+    "type": "rss",
+    "url": "https://www.microsoft.com/en-us/security/blog/feed/"
+  },
+  {
+    "name": "Fortinet Threat Research",
+    "type": "rss",
+    "url": "https://feeds.fortinet.com/fortinet/blog/threat-research"
+  },
+  {
+    "name": "PortSwigger Research",
+    "type": "rss",
+    "url": "https://portswigger.net/research/rss"
+  },
+  {
+    "name": "Exploit-DB",
+    "type": "rss",
+    "url": "https://www.exploit-db.com/rss.xml"
+  },
+  {
+    "name": "Dark Reading",
+    "type": "rss",
+    "url": "https://www.darkreading.com/rss.xml"
+  },
+  {
+    "name": "Schneier on Security",
+    "type": "rss",
+    "url": "https://www.schneier.com/feed/atom/"
+  },
+  {
+    "name": "Graham Cluley",
+    "type": "rss",
+    "url": "https://grahamcluley.com/feed/"
+  },
+  {
+    "name": "Check Point Research",
+    "type": "rss",
+    "url": "https://research.checkpoint.com/feed/"
+  },
+  {
+    "name": "WeLiveSecurity (ESET)",
+    "type": "rss",
+    "url": "https://www.welivesecurity.com/en/rss/feed/"
+  },
+  {
+    "name": "Google Threat Intelligence",
+    "type": "rss",
+    "url": "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/"
+  },
+  {
+    "name": "Google Security Blog",
+    "type": "rss",
+    "url": "https://feeds.feedburner.com/GoogleOnlineSecurityBlog"
+  },
+  {
+    "name": "Rapid7",
+    "type": "rss",
+    "url": "https://www.rapid7.com/rss.xml"
+  },
+  {
+    "name": "Cisco Security Blog",
+    "type": "rss",
+    "url": "https://blogs.cisco.com/security/feed"
+  },
+  {
+    "name": "AWS Security Blog",
+    "type": "rss",
+    "url": "https://aws.amazon.com/blogs/security/feed/"
+  },
+  {
+    "name": "Ubuntu Security Notices",
+    "type": "rss",
+    "url": "https://ubuntu.com/security/notices/rss.xml"
+  },
+  {
+    "name": "Debian Security",
+    "type": "rss",
+    "url": "https://www.debian.org/security/dsa.rdf"
+  },
+  {
+    "name": "Canadian Cyber Centre",
+    "type": "rss",
+    "url": "https://www.cyber.gc.ca/api/cccs/rss/v1/get?feed=alerts_advisories&lang=en"
   }
 ]
